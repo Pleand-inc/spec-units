@@ -4,7 +4,7 @@ use crate::json::Json;
 use crate::start::Started;
 use crate::text::{purpose_in, Requirement};
 
-pub const VERSION: usize = 1;
+pub const VERSION: usize = 2;
 
 fn problem(problem: &Problem) -> Json {
     Json::Object(vec![
@@ -86,6 +86,8 @@ fn unit(unit: &UnitRead) -> Json {
         ("path", Json::text(&unit.path)),
         ("base", Json::text_or_null(unit.base.as_deref())),
         ("lacks", lacks(&unit.lacks)),
+        ("proposal", Json::text_or_null(unit.proposal.as_deref())),
+        ("design", Json::text_or_null(unit.design.as_deref())),
         ("deltas", Json::List(deltas)),
     ])
 }
