@@ -221,16 +221,23 @@ pub fn lines_of_check(report: &Report) -> Vec<String> {
         }
     }
     lines.push(format!(
-        "read {} specs and {} open units: {}",
-        report.specs.len(),
-        report.units.len(),
+        "read {} and {}: {}",
+        counted(report.specs.len(), "spec"),
+        counted(report.units.len(), "open unit"),
         match report.problems.len() {
             0 => "no problem".to_string(),
-            1 => "1 problem".to_string(),
-            count => format!("{count} problems"),
+            count => counted(count, "problem"),
         }
     ));
     lines
+}
+
+fn counted(count: usize, thing: &str) -> String {
+    if count == 1 {
+        format!("1 {thing}")
+    } else {
+        format!("{count} {thing}s")
+    }
 }
 
 pub fn lines_of_apply(applied: &Applied) -> Vec<String> {

@@ -10,7 +10,7 @@ fn check_passes_a_unit_that_holds_its_files() {
     assert_eq!(ran.err, "");
     assert!(ran.out.contains("the unit polite holds its files"), "{}", ran.out);
     assert!(
-        ran.out.contains("read 1 specs and 1 open units: no problem"),
+        ran.out.contains("read 1 spec and 1 open unit: no problem"),
         "{}",
         ran.out
     );
