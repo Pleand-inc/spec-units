@@ -86,9 +86,11 @@ The binary has no dependency beyond the standard library, and it calls `git`. `s
 cargo test --workspace
 ```
 
-The tests call `git`, `quint` and `cargo-anneal`.
+The tests call `git`, `quint` and `cargo-anneal`, and the search of the model needs Java.
 
 A test replays traces of the model `models/unit-life.qnt` against the binary, and four changed models must each differ from it. Name the `quint` to use in `QUINT` when it is not on the `PATH`.
+
+A test runs the runs of the model: the model as built refuses each step that breaks a rule, and each of the four changed models reaches a state that breaks the invariant. Another searches every state of the model with `quint verify` and TLC: the model as built has to pass, and each changed model has to give a counterexample. `quint` fetches the checker the first time, and the search covers the model, with its two names of units and its four branches, not the binary.
 
 A test runs `cargo anneal verify` on `apply-core`, and three changed cores each have to fail it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
 

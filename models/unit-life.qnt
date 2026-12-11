@@ -16,7 +16,9 @@ module unitLife {
   var open: str -> Set[str]
   var changed: Set[str]
   var filed: Set[str]
+  var startedOnShared: bool
   var appliedUnchecked: bool
+  var appliedChanged: bool
   var last: Act
 
   pure def passes(parts: Set[str]): bool =
@@ -32,7 +34,9 @@ module unitLife {
     open' = Map(),
     changed' = Set(),
     filed' = Set(),
+    startedOnShared' = false,
     appliedUnchecked' = false,
+    appliedChanged' = false,
     last' = { command: "begin", name: "", part: "", accepted: true },
   }
 
@@ -46,7 +50,9 @@ module unitLife {
       changed' = if (accepted) changed.exclude(Set(name)) else changed,
       branch' = branch,
       filed' = filed,
+      startedOnShared' = (startedOnShared or (accepted and branch.in(SHARED))),
       appliedUnchecked' = appliedUnchecked,
+      appliedChanged' = appliedChanged,
       last' = { command: "start", name: name, part: "", accepted: accepted },
     }
   }
@@ -58,7 +64,9 @@ module unitLife {
     changed' = changed,
     branch' = branch,
     filed' = filed,
+    startedOnShared' = startedOnShared,
     appliedUnchecked' = appliedUnchecked,
+    appliedChanged' = appliedChanged,
     last' = { command: "write", name: name, part: part, accepted: true },
   }
 
@@ -69,7 +77,9 @@ module unitLife {
     changed' = changed,
     branch' = branch,
     filed' = filed,
+    startedOnShared' = startedOnShared,
     appliedUnchecked' = appliedUnchecked,
+    appliedChanged' = appliedChanged,
     last' = { command: "erase", name: name, part: part, accepted: true },
   }
 
@@ -79,7 +89,9 @@ module unitLife {
     open' = open,
     branch' = branch,
     filed' = filed,
+    startedOnShared' = startedOnShared,
     appliedUnchecked' = appliedUnchecked,
+    appliedChanged' = appliedChanged,
     last' = { command: "drift", name: "", part: "", accepted: true },
   }
 
@@ -89,7 +101,9 @@ module unitLife {
     open' = open,
     changed' = changed,
     filed' = filed,
+    startedOnShared' = startedOnShared,
     appliedUnchecked' = appliedUnchecked,
+    appliedChanged' = appliedChanged,
     last' = { command: "switch", name: other, part: "", accepted: true },
   }
 
@@ -98,7 +112,9 @@ module unitLife {
     changed' = changed,
     branch' = branch,
     filed' = filed,
+    startedOnShared' = startedOnShared,
     appliedUnchecked' = appliedUnchecked,
+    appliedChanged' = appliedChanged,
     last' = { command: "check", name: "", part: "", accepted: checked },
   }
 
@@ -115,7 +131,9 @@ module unitLife {
       changed' =
         if (accepted) changed.union(open.keys()).exclude(Set(name)) else changed,
       branch' = branch,
+      startedOnShared' = startedOnShared,
       appliedUnchecked' = (appliedUnchecked or (accepted and not(checked))),
+      appliedChanged' = (appliedChanged or (accepted and name.in(changed))),
       last' = { command: "apply", name: name, part: "", accepted: accepted },
     }
   }
@@ -144,8 +162,22 @@ module unitLife {
 
   val safe: bool = and {
     open.keys().size() <= 1,
+    not(startedOnShared),
     not(appliedUnchecked),
+    not(appliedChanged),
   }
+
+  run oneStarted = init.then(start("first"))
+
+  run oneWhole =
+    oneStarted
+      .then(write("first", "proposal"))
+      .then(write("first", "design"))
+      .then(write("first", "delta"))
+
+  run oneOnAShared = init.then(switch("develop")).then(start("first"))
+
+  run oneChanged = oneWhole.then(drift)
 }
 
 module asBuilt {
@@ -155,6 +187,37 @@ module asBuilt {
     APPLIES_ONLY_THE_CHECKED = true,
     APPLIES_ONLY_THE_UNCHANGED = true
   ).*
+
+  run wholeUnitIsAppliedTest =
+    oneWhole
+      .then(check)
+      .expect(last.accepted)
+      .then(apply("first"))
+      .expect(last.accepted and open.keys() == Set() and filed == Set("first") and safe)
+
+  run secondStartIsRefusedTest =
+    oneStarted
+      .then(start("second"))
+      .expect(not(last.accepted) and open.keys() == Set("first") and safe)
+
+  run startOnASharedBranchIsRefusedTest =
+    oneOnAShared.expect(not(last.accepted) and open.keys() == Set() and safe)
+
+  run unitThatFailsTheCheckIsNotAppliedTest =
+    oneStarted
+      .then(apply("first"))
+      .expect(not(last.accepted) and filed == Set() and safe)
+
+  run unitWithTasksIsNotAppliedTest =
+    oneWhole
+      .then(write("first", "tasks"))
+      .then(apply("first"))
+      .expect(not(last.accepted) and filed == Set() and safe)
+
+  run unitWhoseRequirementChangedIsNotAppliedTest =
+    oneChanged
+      .then(apply("first"))
+      .expect(not(last.accepted) and filed == Set() and safe)
 }
 
 module secondStartTaken {
@@ -164,6 +227,11 @@ module secondStartTaken {
     APPLIES_ONLY_THE_CHECKED = true,
     APPLIES_ONLY_THE_UNCHANGED = true
   ).*
+
+  run secondStartLeavesTwoOpenUnitsTest =
+    oneStarted
+      .then(start("second"))
+      .expect(last.accepted and open.keys() == Set("first", "second") and not(safe))
 }
 
 module sharedBranchTaken {
@@ -173,6 +241,9 @@ module sharedBranchTaken {
     APPLIES_ONLY_THE_CHECKED = true,
     APPLIES_ONLY_THE_UNCHANGED = true
   ).*
+
+  run startOnASharedBranchIsTakenTest =
+    oneOnAShared.expect(last.accepted and startedOnShared and not(safe))
 }
 
 module uncheckedApplied {
@@ -182,6 +253,11 @@ module uncheckedApplied {
     APPLIES_ONLY_THE_CHECKED = false,
     APPLIES_ONLY_THE_UNCHANGED = true
   ).*
+
+  run unitThatFailsTheCheckIsAppliedTest =
+    oneStarted
+      .then(apply("first"))
+      .expect(last.accepted and filed == Set("first") and appliedUnchecked and not(safe))
 }
 
 module changedApplied {
@@ -191,4 +267,9 @@ module changedApplied {
     APPLIES_ONLY_THE_CHECKED = true,
     APPLIES_ONLY_THE_UNCHANGED = false
   ).*
+
+  run unitWhoseRequirementChangedIsAppliedTest =
+    oneChanged
+      .then(apply("first"))
+      .expect(last.accepted and filed == Set("first") and appliedChanged and not(safe))
 }
