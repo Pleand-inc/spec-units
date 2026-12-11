@@ -90,7 +90,7 @@ The tests call `git`, `quint` and `cargo-anneal`.
 
 A test replays traces of the model `models/unit-life.qnt` against the binary, and four changed models must each differ from it. Name the `quint` to use in `QUINT` when it is not on the `PATH`.
 
-A test runs `cargo anneal verify` on `apply-core`, and three changed cores must each fail it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
+A test runs `cargo anneal verify` on `apply-core`, and three changed cores each have to fail it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
 
 ## What is proven
 
@@ -107,7 +107,7 @@ cd apply-core
 cargo anneal verify --request request.json
 ```
 
-The proof stops at these three functions. The functions that walk the list of requirements and call the rules are not proven, and neither is the adding of a requirement: this release of anneal reads no function that builds a list. The tests of `apply-core` cover them.
+The proof stops at these three functions. The functions that walk the list of requirements and call the rules are not proven, and neither is the adding of a requirement: anneal 0.2.0-alpha.18, the release the proof is written against, reads no function that builds a list. The tests of `apply-core` cover them.
 
 ## The skill
 

@@ -67,6 +67,82 @@ fn the_skill_names_start_as_the_only_way_to_make_the_folder() {
 }
 
 #[test]
+fn the_skill_places_the_apply_at_the_end_of_the_branch() {
+    assert!(skill().contains("Its commit is the last one of the branch before the merge."));
+}
+
+fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files_in(&path, found);
+        } else {
+            found.push(path);
+        }
+    }
+}
+
+#[test]
+fn the_source_holds_no_comment() {
+    let root = Path::new(ROOT);
+    let mut files = vec![root.join("build.rs")];
+    for folder in ["src", "tests", "models", "apply-core/src", "apply-core/proof"] {
+        files_in(&root.join(folder), &mut files);
+    }
+    let mut read = 0;
+    for file in files {
+        let kind = file.extension().and_then(|kind| kind.to_str()).unwrap_or("");
+        let openers: &[&str] = match kind {
+            "rs" | "qnt" => &["//", "/*"],
+            "lean" => &["--", "/-"],
+            _ => continue,
+        };
+        read += 1;
+        let text = fs::read_to_string(&file).unwrap();
+        for (index, line) in text.lines().enumerate() {
+            let line = line.trim_start();
+            assert!(
+                !openers.iter().any(|opener| line.starts_with(opener)),
+                "{}:{}",
+                file.display(),
+                index + 1
+            );
+        }
+    }
+    assert!(read > 20, "{read}");
+}
+
+#[test]
+fn the_readme_says_what_is_proven() {
+    let readme = fs::read_to_string(Path::new(ROOT).join("README.md")).unwrap();
+    let (_, rest) = readme.split_once("## What is proven").unwrap();
+    let section = rest.split("\n## ").next().unwrap();
+    for named in [
+        "body_after_modify",
+        "stays_after_remove",
+        "name_after_rename",
+        "cargo anneal verify --request request.json",
+        "0.2.0-alpha.18",
+        "are not proven",
+        "The tests of `apply-core` cover them.",
+    ] {
+        assert!(section.contains(named), "{named}");
+    }
+}
+
+#[test]
+fn the_binary_depends_on_the_core_alone() {
+    let manifest = fs::read_to_string(Path::new(ROOT).join("Cargo.toml")).unwrap();
+    let (_, rest) = manifest.split_once("[dependencies]").unwrap();
+    let section = rest.split("\n[").next().unwrap();
+    let named: Vec<&str> = section.lines().filter(|line| !line.trim().is_empty()).collect();
+    assert_eq!(named, ["apply-core = { path = \"apply-core\" }"]);
+}
+
+#[test]
 fn the_repository_passes_its_own_check() {
     let output = Command::new(env!("CARGO_BIN_EXE_spec-units"))
         .current_dir(ROOT)
