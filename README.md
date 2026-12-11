@@ -1,0 +1,97 @@
+# spec-units
+
+`spec-units` keeps the specs of a repository beside its code, and changes them one unit of work at a time.
+
+A spec says what a part of the repository does, as requirements with scenarios. A unit is the work of one branch: a proposal, a design, and the changes that the work makes to the specs. When the work is done, the tool writes those changes into the specs and files the unit away.
+
+## Places
+
+| Place | Holds |
+| --- | --- |
+| `specs/<name>/spec.md` | a main spec |
+| `units/open/<unit>/` | an open unit: `proposal.md`, `design.md`, `base` and `specs/<name>/spec.md` for each spec it changes |
+| `units/filed/<day>-<unit>/` | a unit that was applied on that day |
+
+## Commands
+
+```sh
+spec-units start <name>
+spec-units check
+spec-units apply [<name>] [--date <YYYY-MM-DD>]
+spec-units --version
+```
+
+`start` makes the folder of a unit on the work branch that is checked out, and writes the commit it begins at into `base`. It refuses a name in use, a branch that already holds an open unit, and the branches `develop` and `main`.
+
+`check` reads the main specs and the open units. It fails when a unit lacks its proposal, its design or a spec delta, when a unit holds `tasks.md` or boxes to tick, when a delta does not fit the main spec, and when a requirement has no scenario.
+
+`apply` refuses a unit that `check` fails, and a unit whose requirements changed in the main spec after it began. Otherwise it writes the deltas into the main specs and moves the unit to `units/filed/`. It writes the whole result or changes no file.
+
+Each command takes `--json` and then prints one JSON object with a `version`. A command ends with 0 when it did its work, with 1 when it refused, and with 2 when it was called wrongly.
+
+## A spec
+
+```markdown
+# greeting
+
+## Purpose
+
+The tool greets a person.
+
+## Requirements
+
+### Requirement: The tool greets by name
+
+The tool prints the name of the person.
+
+#### Scenario: A name is given
+
+- **WHEN** a person gives the name Ada
+- **THEN** the tool prints Hello, Ada
+```
+
+## A delta
+
+```markdown
+## ADDED Requirements
+
+### Requirement: The tool greets at night
+
+The tool prints a word for the night.
+
+#### Scenario: The hour is twenty-two
+
+- **WHEN** the hour is twenty-two
+- **THEN** the tool prints Good night
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The tool greets in the morning`
+- TO: `### Requirement: The tool greets before noon`
+```
+
+A delta may also hold `## MODIFIED Requirements`, with each requirement written whole, and `## REMOVED Requirements`. A delta that makes a new spec starts with `## Purpose`.
+
+## Building
+
+```sh
+cargo build --release --locked
+```
+
+The binary has no dependency beyond the standard library, and it calls `git`. `spec-units --version` prints the commit it was built from.
+
+## Testing
+
+```sh
+cargo test --workspace
+```
+
+The tests call `git` and `quint`. A test replays traces of the model `models/unit-life.qnt` against the binary; name the `quint` to use in `QUINT` when it is not on the `PATH`.
+
+## The skill
+
+`skills/spec-units/SKILL.md` is a skill for a coding agent. It gives the 12 steps of a session in four stages.
+
+## Licence
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or the MIT license ([LICENSE-MIT](LICENSE-MIT)), at your option.
