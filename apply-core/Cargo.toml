@@ -1,0 +1,7 @@
+[package]
+name = "apply-core"
+version = "0.1.0"
+edition = "2021"
+description = "Computes the requirements of a spec from its requirements and one change"
+license = "MIT OR Apache-2.0"
+publish = false
