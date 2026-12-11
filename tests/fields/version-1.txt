@@ -1,0 +1,114 @@
+apply: object
+apply.command: text
+apply.filed: null or text
+apply.ok: boolean
+apply.problems: list
+apply.problems[]: object
+apply.problems[].kind: text
+apply.problems[].line: null or number
+apply.problems[].message: text
+apply.problems[].path: text
+apply.problems[].requirement: null or text
+apply.problems[].spec: null or text
+apply.problems[].unit: null or text
+apply.specs: list
+apply.specs[]: object
+apply.specs[].added: number
+apply.specs[].created: boolean
+apply.specs[].modified: number
+apply.specs[].name: text
+apply.specs[].path: text
+apply.specs[].removed: number
+apply.specs[].renamed: number
+apply.unit: null or text
+apply.version: number
+check: object
+check.command: text
+check.ok: boolean
+check.problems: list
+check.problems[]: object
+check.problems[].kind: text
+check.problems[].line: null or number
+check.problems[].message: text
+check.problems[].path: text
+check.problems[].requirement: null or text
+check.problems[].spec: null or text
+check.problems[].unit: null or text
+check.specs: list
+check.specs[]: object
+check.specs[].name: text
+check.specs[].path: text
+check.specs[].purpose: null or text
+check.specs[].requirements: list
+check.specs[].requirements[]: object
+check.specs[].requirements[].line: number
+check.specs[].requirements[].name: text
+check.specs[].requirements[].scenarios: list
+check.specs[].requirements[].scenarios[]: object
+check.specs[].requirements[].scenarios[].line: number
+check.specs[].requirements[].scenarios[].name: text
+check.specs[].requirements[].scenarios[].text: text
+check.specs[].requirements[].text: text
+check.units: list
+check.units[]: object
+check.units[].base: null or text
+check.units[].deltas: list
+check.units[].deltas[]: object
+check.units[].deltas[].added: list
+check.units[].deltas[].added[]: object
+check.units[].deltas[].added[].line: number
+check.units[].deltas[].added[].name: text
+check.units[].deltas[].added[].scenarios: list
+check.units[].deltas[].added[].scenarios[]: object
+check.units[].deltas[].added[].scenarios[].line: number
+check.units[].deltas[].added[].scenarios[].name: text
+check.units[].deltas[].added[].scenarios[].text: text
+check.units[].deltas[].added[].text: text
+check.units[].deltas[].modified: list
+check.units[].deltas[].modified[]: object
+check.units[].deltas[].modified[].line: number
+check.units[].deltas[].modified[].name: text
+check.units[].deltas[].modified[].scenarios: list
+check.units[].deltas[].modified[].scenarios[]: object
+check.units[].deltas[].modified[].scenarios[].line: number
+check.units[].deltas[].modified[].scenarios[].name: text
+check.units[].deltas[].modified[].scenarios[].text: text
+check.units[].deltas[].modified[].text: text
+check.units[].deltas[].path: text
+check.units[].deltas[].purpose: null or text
+check.units[].deltas[].removed: list
+check.units[].deltas[].removed[]: object
+check.units[].deltas[].removed[].line: number
+check.units[].deltas[].removed[].name: text
+check.units[].deltas[].removed[].scenarios: list
+check.units[].deltas[].removed[].text: text
+check.units[].deltas[].renamed: list
+check.units[].deltas[].renamed[]: object
+check.units[].deltas[].renamed[].from: text
+check.units[].deltas[].renamed[].line: number
+check.units[].deltas[].renamed[].to: text
+check.units[].deltas[].spec: text
+check.units[].lacks: list
+check.units[].lacks[]: text
+check.units[].name: text
+check.units[].path: text
+check.version: number
+start: object
+start.command: text
+start.ok: boolean
+start.problems: list
+start.problems[]: object
+start.problems[].kind: text
+start.problems[].line: null
+start.problems[].message: text
+start.problems[].path: text
+start.problems[].requirement: null
+start.problems[].spec: null
+start.problems[].unit: text
+start.unit: null or object
+start.unit.base: text
+start.unit.lacks: list
+start.unit.lacks[]: text
+start.unit.name: text
+start.unit.path: text
+start.version: number
