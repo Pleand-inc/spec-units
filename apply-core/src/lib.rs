@@ -10,6 +10,26 @@ pub struct Entry {
     pub body: usize,
 }
 
+pub fn body_after_modify(name: usize, body: usize, modified: usize, new_body: usize) -> usize {
+    if name == modified {
+        new_body
+    } else {
+        body
+    }
+}
+
+pub fn stays_after_remove(name: usize, removed: usize) -> bool {
+    name != removed
+}
+
+pub fn name_after_rename(name: usize, from: usize, to: usize) -> usize {
+    if name == from {
+        to
+    } else {
+        name
+    }
+}
+
 pub fn position(entries: &[Entry], name: usize) -> Option<usize> {
     let mut index = 0;
     while index < entries.len() {
@@ -37,11 +57,10 @@ pub fn modified(entries: &[Entry], name: usize, body: usize) -> Vec<Entry> {
     let mut index = 0;
     while index < entries.len() {
         let entry = entries[index];
-        if entry.name == name {
-            result.push(Entry { name, body });
-        } else {
-            result.push(entry);
-        }
+        result.push(Entry {
+            name: entry.name,
+            body: body_after_modify(entry.name, entry.body, name, body),
+        });
         index += 1;
     }
     result
@@ -52,7 +71,7 @@ pub fn removed(entries: &[Entry], name: usize) -> Vec<Entry> {
     let mut index = 0;
     while index < entries.len() {
         let entry = entries[index];
-        if entry.name != name {
+        if stays_after_remove(entry.name, name) {
             result.push(entry);
         }
         index += 1;
@@ -65,14 +84,10 @@ pub fn renamed(entries: &[Entry], from: usize, to: usize) -> Vec<Entry> {
     let mut index = 0;
     while index < entries.len() {
         let entry = entries[index];
-        if entry.name == from {
-            result.push(Entry {
-                name: to,
-                body: entry.body,
-            });
-        } else {
-            result.push(entry);
-        }
+        result.push(Entry {
+            name: name_after_rename(entry.name, from, to),
+            body: entry.body,
+        });
         index += 1;
     }
     result

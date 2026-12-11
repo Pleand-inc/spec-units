@@ -86,7 +86,28 @@ The binary has no dependency beyond the standard library, and it calls `git`. `s
 cargo test --workspace
 ```
 
-The tests call `git` and `quint`. A test replays traces of the model `models/unit-life.qnt` against the binary; name the `quint` to use in `QUINT` when it is not on the `PATH`.
+The tests call `git`, `quint` and `cargo-anneal`.
+
+A test replays traces of the model `models/unit-life.qnt` against the binary, and four changed models must each differ from it. Name the `quint` to use in `QUINT` when it is not on the `PATH`.
+
+A test runs `cargo anneal verify` on `apply-core`, and three changed cores must each fail it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
+
+## What is proven
+
+`apply-core` holds the rules that `apply` follows for each requirement of a main spec. `apply-core/proof/Spec.lean` states three of them in Lean 4, and `apply-core/proof/Proof.lean` proves them of the compiled functions:
+
+| Rule | Statement |
+| --- | --- |
+| `body_after_modify` | the named requirement takes its new text, and every other keeps its text |
+| `stays_after_remove` | the named requirement goes, and every other stays |
+| `name_after_rename` | the named requirement takes its new name, and every other keeps its name |
+
+```sh
+cd apply-core
+cargo anneal verify --request request.json
+```
+
+The proof stops at these three functions. The functions that walk the list of requirements and call the rules are not proven, and neither is the adding of a requirement: this release of anneal reads no function that builds a list. The tests of `apply-core` cover them.
 
 ## The skill
 
