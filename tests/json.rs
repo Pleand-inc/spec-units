@@ -7,7 +7,10 @@ use common::Repo;
 use serde_json::Value;
 use spec_units::output::VERSION;
 
-const FIELDS: [(usize, &str); 1] = [(1, include_str!("fields/version-1.txt"))];
+const FIELDS: [(usize, &str); 2] = [
+    (1, include_str!("fields/version-1.txt")),
+    (2, include_str!("fields/version-2.txt")),
+];
 
 fn kind_of(value: &Value) -> &'static str {
     match value {
@@ -117,6 +120,45 @@ fn each_command_prints_one_object_with_the_version() {
         assert!(value["ok"].is_boolean(), "{command}");
         assert!(value["problems"].is_array(), "{command}");
     }
+}
+
+#[test]
+fn check_prints_the_documents_of_an_open_unit() {
+    let repo = Repo::with_a_unit("json-documents");
+    let (code, value) = repo.json(&["check"]);
+    assert_eq!(code, 0);
+    let unit = &value["units"][0];
+    assert_eq!(unit["name"], "polite");
+    assert_eq!(unit["proposal"], "# Polite\n\nGreet with a title.\n");
+    assert_eq!(unit["design"], "# Design\n\nOne more scenario.\n");
+}
+
+#[test]
+fn check_prints_null_for_a_document_that_the_unit_lacks() {
+    let repo = Repo::with_a_unit("json-no-design");
+    repo.remove("units/open/polite/design.md");
+    let (code, value) = repo.json(&["check"]);
+    assert_eq!(code, 1);
+    let unit = &value["units"][0];
+    assert!(unit["design"].is_null());
+    assert_eq!(unit["proposal"], "# Polite\n\nGreet with a title.\n");
+    assert_eq!(unit["lacks"], serde_json::json!(["a design"]));
+}
+
+#[test]
+fn check_prints_null_for_a_document_that_is_not_text() {
+    let repo = Repo::with_a_unit("json-bytes");
+    repo.write_bytes("units/open/polite/design.md", &[0x23, 0x20, 0xff, 0xfe, 0x0a]);
+    let (code, value) = repo.json(&["check"]);
+    assert_eq!(code, 1);
+    let unit = &value["units"][0];
+    assert!(unit["design"].is_null());
+    assert_eq!(unit["lacks"], serde_json::json!([]));
+    let problems = value["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0]["kind"], "document-unreadable");
+    assert_eq!(problems[0]["path"], "units/open/polite/design.md");
+    assert_eq!(problems[0]["unit"], "polite");
 }
 
 #[test]

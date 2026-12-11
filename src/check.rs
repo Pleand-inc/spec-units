@@ -83,6 +83,8 @@ pub struct UnitRead {
     pub path: String,
     pub base: Option<String>,
     pub lacks: Vec<&'static str>,
+    pub proposal: Option<String>,
+    pub design: Option<String>,
     pub deltas: Vec<DeltaRead>,
 }
 
@@ -237,6 +239,7 @@ fn read_unit(
     let path = format!("{OPEN}/{name}");
     let folder = root.join(&path);
     let mut lacks = Vec::new();
+    let mut documents = Vec::new();
     for (file, kind, what) in [
         (PROPOSAL, "lacks-proposal", "a proposal"),
         (DESIGN, "lacks-design", "a design"),
@@ -246,8 +249,24 @@ fn read_unit(
             problems.push(
                 Problem::at(kind, &path, format!("the unit {name} lacks {file}")).of_unit(name),
             );
+            documents.push(None);
+            continue;
         }
+        let text = fs::read_to_string(folder.join(file)).ok();
+        if text.is_none() {
+            problems.push(
+                Problem::at(
+                    "document-unreadable",
+                    &format!("{path}/{file}"),
+                    format!("{file} of the unit {name} cannot be read as text"),
+                )
+                .of_unit(name),
+            );
+        }
+        documents.push(text);
     }
+    let design = documents.pop().flatten();
+    let proposal = documents.pop().flatten();
 
     let base = fs::read_to_string(folder.join(BASE))
         .ok()
@@ -340,6 +359,8 @@ fn read_unit(
         path,
         base,
         lacks,
+        proposal,
+        design,
         deltas,
     })
 }
