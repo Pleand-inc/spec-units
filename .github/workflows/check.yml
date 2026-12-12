@@ -1,0 +1,48 @@
+name: check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_RELEASE: 1.100.1
+  NODE_RELEASE: 26.15.0
+  QUINT_RELEASE: 0.35.0
+  JAVA_RELEASE: 21.0.13+9
+  ANNEAL_RELEASE: 0.2.0-alpha.18
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Put Rust on the runner
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup default "$RUST_RELEASE"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_RELEASE }}
+      - name: Put quint on the runner
+        run: npm install --global "@informalsystems/quint@$QUINT_RELEASE"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_RELEASE }}
+      - name: Put cargo-anneal and its toolchain on the runner
+        run: |
+          cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          cargo anneal setup
+      - name: Fail when a tool is not at its release
+        run: |
+          rustc --version | grep --fixed-strings "rustc $RUST_RELEASE "
+          node --version | grep --line-regexp --fixed-strings "v$NODE_RELEASE"
+          quint --version | grep --line-regexp --fixed-strings "$QUINT_RELEASE"
+          java -version 2>&1 | grep --fixed-strings "$JAVA_RELEASE"
+          cargo anneal --version | grep --line-regexp --fixed-strings "cargo-anneal $ANNEAL_RELEASE"
+      - run: cargo build --release --locked
+      - run: target/release/spec-units check
+      - run: cargo test --workspace
