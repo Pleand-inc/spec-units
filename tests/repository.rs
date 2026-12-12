@@ -192,3 +192,219 @@ fn the_repository_is_offered_under_two_licences() {
     let apache = fs::read_to_string(root.join("LICENSE-APACHE")).unwrap();
     assert!(apache.contains("Apache License") && apache.contains("Version 2.0, January 2004"));
 }
+
+fn workflow() -> String {
+    fs::read_to_string(Path::new(ROOT).join(".github/workflows/check.yml")).unwrap()
+}
+
+fn block_of(text: &str, key: &str) -> Vec<String> {
+    text.lines()
+        .skip_while(|line| *line != key)
+        .skip(1)
+        .take_while(|line| line.starts_with(' '))
+        .map(|line| line.trim().to_string())
+        .collect()
+}
+
+fn releases_of(text: &str) -> Vec<(String, String)> {
+    block_of(text, "env:")
+        .iter()
+        .filter_map(|line| line.split_once("_RELEASE: "))
+        .map(|(tool, release)| (tool.to_string(), release.to_string()))
+        .collect()
+}
+
+fn line_of(text: &str, part: &str) -> Option<usize> {
+    text.lines().position(|line| line.contains(part))
+}
+
+#[test]
+fn the_workflow_starts_on_a_pull_request_alone() {
+    assert_eq!(block_of(&workflow(), "on:"), ["pull_request:"]);
+}
+
+#[test]
+fn the_workflow_runs_on_linux_on_x86_64() {
+    let text = workflow();
+    let runners: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("runs-on: "))
+        .collect();
+    assert_eq!(runners.len(), 1);
+    for runner in runners {
+        assert!(runner.starts_with("ubuntu-"), "{runner}");
+        assert!(!runner.ends_with("-arm"), "{runner}");
+    }
+}
+
+#[test]
+fn the_workflow_runs_the_build_the_check_and_the_tests_in_that_order() {
+    let text = workflow();
+    let commands: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- run: "))
+        .collect();
+    assert_eq!(
+        commands,
+        [
+            "cargo build --release --locked",
+            "target/release/spec-units check",
+            "cargo test --workspace",
+        ]
+    );
+}
+
+#[test]
+fn the_workflow_puts_the_tools_on_the_runner_before_the_tests() {
+    let text = workflow();
+    let tests = line_of(&text, "cargo test --workspace").unwrap();
+    for tool in [
+        "@informalsystems/quint@",
+        "actions/setup-java@",
+        "cargo install cargo-anneal",
+        "cargo anneal setup",
+    ] {
+        let step = line_of(&text, tool);
+        assert!(step.is_some_and(|step| step < tests), "{tool}");
+    }
+}
+
+#[test]
+fn the_workflow_names_one_whole_release_of_each_tool() {
+    let text = workflow();
+    let releases = releases_of(&text);
+    let tools: Vec<&str> = releases.iter().map(|(tool, _)| tool.as_str()).collect();
+    assert_eq!(tools, ["RUST", "NODE", "QUINT", "JAVA", "ANNEAL"]);
+    for (tool, release) in &releases {
+        let parts: Vec<&str> = release.split('.').collect();
+        assert!(parts.len() >= 3, "{tool}: {release}");
+        assert!(
+            parts.iter().take(2).all(|part| part.parse::<u32>().is_ok()),
+            "{tool}: {release}"
+        );
+    }
+    for moving in ["stable", "latest", "nightly", "lts"] {
+        assert!(
+            !words_of(&text).iter().any(|word| word == moving),
+            "{moving}"
+        );
+    }
+}
+
+#[test]
+fn the_workflow_installs_the_release_of_anneal_that_the_readme_names() {
+    let releases = releases_of(&workflow());
+    let anneal = releases.iter().find(|(tool, _)| tool == "ANNEAL").unwrap();
+    let readme = fs::read_to_string(Path::new(ROOT).join("README.md")).unwrap();
+    assert!(readme.contains(&format!("`cargo-anneal` {}", anneal.1)));
+}
+
+#[test]
+fn the_workflow_gives_the_permission_to_read_contents_alone() {
+    let text = workflow();
+    assert_eq!(block_of(&text, "permissions:"), ["contents: read"]);
+    let given = text
+        .lines()
+        .filter(|line| line.trim().starts_with("permissions:"))
+        .count();
+    assert_eq!(given, 1);
+}
+
+#[test]
+fn the_workflow_uses_no_secret() {
+    assert!(!workflow().contains("secrets."));
+}
+
+#[test]
+fn the_workflow_names_each_action_by_the_hash_of_a_commit() {
+    let text = workflow();
+    let actions: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- uses: "))
+        .collect();
+    assert!(!actions.is_empty());
+    for action in actions {
+        let (_, hash) = action.split_once('@').unwrap();
+        assert_eq!(hash.len(), 40, "{action}");
+        assert!(
+            hash.chars().all(|character| character.is_ascii_hexdigit()),
+            "{action}"
+        );
+    }
+}
+
+#[test]
+fn the_workflow_saves_no_cache_and_uploads_no_file() {
+    let words = words_of(&workflow());
+    for kept in ["cache", "upload", "artifact"] {
+        assert!(!words.iter().any(|word| word == kept), "{kept}");
+    }
+}
+
+const FORM: [(&str, &[&str], bool); 7] = [
+    ("Summary", &["What changes and why"], false),
+    (
+        "Merge danger",
+        &["cannot be undone", "how far a fault of the change reaches"],
+        false,
+    ),
+    ("Before merging", &["What is done before the merge"], true),
+    ("Accepted", &["The limits that the change accepts"], true),
+    (
+        "Verification",
+        &[
+            "each command that was run with its result",
+            "what was not verified",
+        ],
+        false,
+    ),
+    ("After merge", &["What to check after the merge"], false),
+    ("Rollback", &["How the change is taken back"], true),
+];
+
+fn sections_of_the_form() -> Vec<(String, String)> {
+    let form =
+        fs::read_to_string(Path::new(ROOT).join(".github/pull_request_template.md")).unwrap();
+    form.split("\n## ")
+        .map(|section| section.trim_start_matches("## "))
+        .filter_map(|section| section.split_once('\n'))
+        .map(|(heading, body)| (heading.to_string(), body.to_string()))
+        .collect()
+}
+
+#[test]
+fn the_form_of_a_pull_request_holds_seven_sections_with_a_line_in_angle_brackets() {
+    let sections = sections_of_the_form();
+    let headings: Vec<&str> = sections
+        .iter()
+        .map(|(heading, _)| heading.as_str())
+        .collect();
+    let expected: Vec<&str> = FORM.iter().map(|(heading, _, _)| *heading).collect();
+    assert_eq!(headings, expected);
+    for (heading, body) in &sections {
+        let first = body.lines().find(|line| !line.trim().is_empty()).unwrap();
+        assert!(first.contains('<') && first.ends_with('>'), "{heading}");
+    }
+}
+
+#[test]
+fn each_line_of_the_form_asks_for_what_its_section_holds() {
+    let sections = sections_of_the_form();
+    for ((_, body), (heading, asked, _)) in sections.iter().zip(FORM) {
+        for part in asked {
+            assert!(body.contains(part), "{heading}: {part}");
+        }
+    }
+}
+
+#[test]
+fn the_form_says_when_a_section_is_removed_for_three_sections_alone() {
+    let sections = sections_of_the_form();
+    for ((_, body), (heading, _, removed)) in sections.iter().zip(FORM) {
+        assert_eq!(
+            body.contains("Remove this section when"),
+            removed,
+            "{heading}"
+        );
+    }
+}
