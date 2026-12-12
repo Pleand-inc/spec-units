@@ -1,0 +1,131 @@
+## ADDED Requirements
+
+### Requirement: Each pull request is built, checked and tested
+
+The workflow `.github/workflows/check.yml` runs for each pull request, when it is opened and when its branch gets a commit, on a runner of Linux on x86-64. It takes the commit that merges the pull request into its base branch, so that the run says what the base branch would hold after the merge. It runs `cargo build --release --locked`, then `check` of the binary it built at the root of the repository, then `cargo test --workspace`. The run fails when one of the three ends with a number other than 0.
+
+#### Scenario: A pull request is opened or gets a commit
+
+- **WHEN** a pull request is opened, or a commit is pushed to the branch of an open one
+- **THEN** the workflow `.github/workflows/check.yml` runs on Linux on x86-64
+
+#### Scenario: The commit that the run takes
+
+- **WHEN** the base branch got a commit after the branch of the pull request left it
+- **THEN** the run builds and tests the commit that merges the pull request into the base branch, and not the last commit of the branch of the pull request alone
+
+#### Scenario: The commands of the run
+
+- **WHEN** the steps of the workflow are read
+- **THEN** they run `cargo build --release --locked`, then `target/release/spec-units check` at the root of the repository, then `cargo test --workspace`, in that order
+
+#### Scenario: The three commands end with 0
+
+- **WHEN** the build, the check and the tests each end with 0
+- **THEN** the run succeeds
+
+#### Scenario: A command ends with another number
+
+- **WHEN** the build, the check or the tests end with a number other than 0
+- **THEN** the run fails
+
+### Requirement: The run leaves no test out
+
+The command of the workflow that runs the tests names no test, no package and no filter. Before it runs, the workflow puts on the runner the tools that the tests call: `quint`, Java, and `cargo-anneal` with its toolchain.
+
+#### Scenario: The command that runs the tests
+
+- **WHEN** the command of the workflow that runs the tests is read
+- **THEN** it is `cargo test --workspace`, with no word after it
+
+#### Scenario: The tools before the tests
+
+- **WHEN** the step that runs the tests starts
+- **THEN** `quint`, `java` and `cargo anneal` each run on the runner, and the toolchain of anneal is installed
+
+#### Scenario: The tests of the replay, of the model and of the proof
+
+- **WHEN** the workflow runs the tests
+- **THEN** the tests of `tests/life.rs`, `tests/model.rs` and `tests/proof.rs` run, and the run reports no test as ignored or filtered out
+
+### Requirement: The workflow names the release of each tool
+
+The workflow names one release of Rust, of `quint`, of Java and of `cargo-anneal`, each by its whole number and not by a line of releases such as `stable` or `21`, and puts that release on the runner. The release of `cargo-anneal` is the one that the readme names, and the toolchain of anneal is the one that this release fetches, so the workflow names no release for it.
+
+#### Scenario: The releases of the tools
+
+- **WHEN** the workflow is read
+- **THEN** it names one release of Rust, of `quint`, of Java and of `cargo-anneal`, each by its whole number
+
+#### Scenario: A line of releases
+
+- **WHEN** the workflow is searched for a tool named by a line of releases, such as `stable`, `latest` or a number without its last part
+- **THEN** none is found
+
+#### Scenario: The releases on the runner
+
+- **WHEN** Rust, `quint`, Java and `cargo-anneal` each print their release on the runner
+- **THEN** each is the release that the workflow names
+
+#### Scenario: The release of anneal in the readme and in the workflow
+
+- **WHEN** the release of `cargo-anneal` that the workflow installs is compared with the one that the readme names
+- **THEN** the two are the same
+
+### Requirement: The run of a pull request reads the repository and nothing more
+
+The workflow starts on the event `pull_request` and on no other. It gives the token of the run the permission to read the contents of the repository and no other permission, and it uses no secret. It names each action that it uses by the whole hash of a commit. It saves no cache and uploads no file, so a run leaves nothing behind but its log.
+
+#### Scenario: A pull request from a fork
+
+- **WHEN** a pull request from a fork starts the workflow
+- **THEN** the token of the run reads the contents of the repository and writes nothing
+
+#### Scenario: A pull request from a branch of the repository
+
+- **WHEN** a pull request from a branch of the repository starts the workflow
+- **THEN** the token of the run reads the contents of the repository and writes nothing
+
+#### Scenario: The permissions of the workflow
+
+- **WHEN** the permissions that the workflow gives are read
+- **THEN** the permission to read contents is the only one
+
+#### Scenario: The events of the workflow
+
+- **WHEN** the events that start the workflow are read
+- **THEN** `pull_request` is the only one
+
+#### Scenario: The secrets of the workflow
+
+- **WHEN** the workflow is searched for a secret
+- **THEN** none is found
+
+#### Scenario: The actions of the workflow
+
+- **WHEN** each line of the workflow that uses an action is read
+- **THEN** it names the action by a hash of 40 characters, and by no tag and no branch
+
+#### Scenario: What a run leaves behind
+
+- **WHEN** the workflow is searched for a step that saves a cache or uploads a file
+- **THEN** none is found
+
+### Requirement: The repository gives the form of the body of a pull request
+
+The file `.github/pull_request_template.md` holds the form of the body of a pull request: the sections Summary, Merge danger, Before merging, Accepted, Verification, After merge and Rollback, in that order. Under each heading a line in angle brackets says what the section holds: Summary, what changes and why; Merge danger, whether the change can be undone and how far a fault of it reaches; Before merging, what is done before the merge; Accepted, the limits that the change accepts; Verification, each command that was run with its result, and what was not verified; After merge, what to check after the merge; Rollback, how the change is taken back. The lines of Before merging, Accepted and Rollback say when the section is removed.
+
+#### Scenario: The form is read
+
+- **WHEN** `.github/pull_request_template.md` is read
+- **THEN** it holds the seven headings in that order, each with a line in angle brackets under it
+
+#### Scenario: What each line asks for
+
+- **WHEN** the lines in angle brackets are read
+- **THEN** each asks for what the requirement gives for its section
+
+#### Scenario: A section that a body may leave out
+
+- **WHEN** the lines under Before merging, Accepted and Rollback are read
+- **THEN** each says when the section is removed, and the lines under the other four headings do not
