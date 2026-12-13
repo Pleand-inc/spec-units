@@ -11,11 +11,16 @@ pub struct Entry {
 }
 
 #[must_use]
-pub fn body_after_modify(entry: Entry, modified: usize, new_body: usize) -> usize {
-    if entry.name == modified {
+pub fn is_the_modified(name: usize, modified: usize) -> bool {
+    name == modified
+}
+
+#[must_use]
+pub fn body_after_modify(named: bool, body: usize, new_body: usize) -> usize {
+    if named {
         new_body
     } else {
-        entry.body
+        new_body
     }
 }
 
@@ -51,7 +56,7 @@ pub fn modified(entries: &[Entry], name: usize, body: usize) -> Vec<Entry> {
         .iter()
         .map(|entry| Entry {
             name: entry.name,
-            body: body_after_modify(*entry, name, body),
+            body: body_after_modify(is_the_modified(entry.name, name), entry.body, body),
         })
         .collect()
 }

@@ -26,26 +26,15 @@ jobs:
           cargo anneal setup
       - name: Print what the proof tool says of each core
         run: |
-          for core in unchanged $(ls trial); do
+          for core in $(ls trial); do
             folder="$RUNNER_TEMP/core-$core"
-            kept="$RUNNER_TEMP/kept-$core"
             mkdir "$folder"
             cp -R apply-core/request.json apply-core/src apply-core/proof "$folder"
-            if [ -d "trial/$core" ]; then
-              cp -R "trial/$core/." "$folder"
-            fi
+            cp -R "trial/${core%%-*}/." "$folder"
+            cp -R "trial/$core/." "$folder"
             echo "::group::the proof tool on the core $core"
             status=0
-            (cd "$folder" && cargo anneal verify --request request.json -v --artifacts "$kept") || status=$?
+            (cd "$folder" && cargo anneal verify --request request.json -v) || status=$?
             echo "::endgroup::"
             echo "the proof tool ended with $status for the core $core"
-            echo "::group::the files that the proof tool kept for the core $core"
-            find "$kept" -type f | sort | while read -r file; do
-              echo "=== $file ($(wc -c < "$file") bytes)"
-              if grep -Iq '' "$file"; then
-                head -c 60000 "$file"
-                echo
-              fi
-            done
-            echo "::endgroup::"
           done
