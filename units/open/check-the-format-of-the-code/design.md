@@ -24,6 +24,11 @@
 - Reason: the check holds the code to one format only while nothing else sets that format. A file `rust-toolchain.toml` would have the step run the rustfmt of another release than the one the workflow installs, and an attribute of rustfmt on an item would keep that item out of the check. The repository holds neither, and a test keeps it so.
 - Cost: an item that reads better in another layout than the one rustfmt gives is written as rustfmt gives it.
 
+### What the command ends with is shown by running it, not by a test
+
+- Reason: a test that runs `cargo fmt` would make `cargo test` call rustfmt, a tool that the readme does not name among those the tests call, and the step of the workflow runs the command for each pull request anyway. The tests read the workflow instead: its command, its place, that no step holds a condition and that no step holds `continue-on-error`, which would let the run go on after the command ends with another number.
+- Cost: the two scenarios on what the command ends with are seen in a run of the command, on a computer or on the runner, and `cargo test` passes on a file that is out of format.
+
 ### One commit holds the rewriting and nothing else
 
 - Reason: the rewriting touches 17 files and changes no line in what it does. A commit that holds it alone is read as that, and the commit that adds the step and its tests is read apart from it.

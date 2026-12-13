@@ -21,8 +21,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Put Rust on the runner
         run: |
-          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component rustfmt
           rustup default "$RUST_RELEASE"
+      - name: Fail when a Rust file is not in the format of cargo fmt
+        run: cargo fmt --all --check
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_RELEASE }}
