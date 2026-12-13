@@ -10,18 +10,26 @@ pub struct Entry {
     pub body: usize,
 }
 
-pub fn body_after_modify(name: usize, body: usize, modified: usize, new_body: usize) -> usize {
-    if name == modified {
+#[must_use]
+pub fn is_modified(name: usize, modified: usize) -> bool {
+    name == modified
+}
+
+#[must_use]
+pub fn body_after_modify(is_modified: bool, body: usize, new_body: usize) -> usize {
+    if is_modified {
         new_body
     } else {
         body
     }
 }
 
+#[must_use]
 pub fn stays_after_remove(name: usize, removed: usize) -> bool {
     name != removed
 }
 
+#[must_use]
 pub fn name_after_rename(name: usize, from: usize, to: usize) -> usize {
     if name == from {
         to
@@ -30,67 +38,47 @@ pub fn name_after_rename(name: usize, from: usize, to: usize) -> usize {
     }
 }
 
+#[must_use]
 pub fn position(entries: &[Entry], name: usize) -> Option<usize> {
-    let mut index = 0;
-    while index < entries.len() {
-        if entries[index].name == name {
-            return Some(index);
-        }
-        index += 1;
-    }
-    None
+    entries.iter().position(|entry| entry.name == name)
 }
 
+#[must_use]
 pub fn added(entries: &[Entry], entry: Entry) -> Vec<Entry> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < entries.len() {
-        result.push(entries[index]);
-        index += 1;
-    }
+    let mut result = entries.to_vec();
     result.push(entry);
     result
 }
 
+#[must_use]
 pub fn modified(entries: &[Entry], name: usize, body: usize) -> Vec<Entry> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < entries.len() {
-        let entry = entries[index];
-        result.push(Entry {
+    entries
+        .iter()
+        .map(|entry| Entry {
             name: entry.name,
-            body: body_after_modify(entry.name, entry.body, name, body),
-        });
-        index += 1;
-    }
-    result
+            body: body_after_modify(is_modified(entry.name, name), entry.body, body),
+        })
+        .collect()
 }
 
+#[must_use]
 pub fn removed(entries: &[Entry], name: usize) -> Vec<Entry> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < entries.len() {
-        let entry = entries[index];
-        if stays_after_remove(entry.name, name) {
-            result.push(entry);
-        }
-        index += 1;
-    }
-    result
+    entries
+        .iter()
+        .copied()
+        .filter(|entry| stays_after_remove(entry.name, name))
+        .collect()
 }
 
+#[must_use]
 pub fn renamed(entries: &[Entry], from: usize, to: usize) -> Vec<Entry> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < entries.len() {
-        let entry = entries[index];
-        result.push(Entry {
+    entries
+        .iter()
+        .map(|entry| Entry {
             name: name_after_rename(entry.name, from, to),
             body: entry.body,
-        });
-        index += 1;
-    }
-    result
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -104,6 +92,12 @@ mod tests {
             Entry { name: 2, body: 20 },
             Entry { name: 3, body: 30 },
         ]
+    }
+
+    #[test]
+    fn the_rule_of_modify_gives_the_new_body_for_true_and_the_body_for_false() {
+        assert_eq!(body_after_modify(true, 20, 21), 21);
+        assert_eq!(body_after_modify(false, 20, 21), 20);
     }
 
     #[test]

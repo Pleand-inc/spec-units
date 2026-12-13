@@ -1,10 +1,12 @@
-mod common;
+#![cfg(test)]
 
 use std::io;
 use std::path::Path;
 
-use common::{Repo, FAREWELL_AFTER, GREETING, GREETING_AFTER};
-use spec_units::apply::{apply, Disk, RealDisk};
+use spec_units::apply::{change_of, Applied, Disk, RealDisk};
+use spec_units::check::Problem;
+
+use crate::common::{Repo, FAREWELL_AFTER, FAREWELL_DELTA, GREETING, GREETING_AFTER};
 
 #[test]
 fn apply_writes_the_deltas_and_files_the_unit_under_the_day() {
@@ -46,9 +48,9 @@ fn apply_writes_the_deltas_and_files_the_unit_under_the_day() {
 #[test]
 fn apply_files_the_unit_under_the_day_of_the_day() {
     let repo = Repo::with_a_unit("apply-today");
-    let (code, value) = repo.json(&["apply", "polite"]);
+    let (code, printed) = repo.json(&["apply", "polite"]);
     assert_eq!(code, 0);
-    let filed = value["filed"].as_str().unwrap();
+    let filed = printed.filed.as_deref().unwrap();
     let day = filed
         .strip_prefix("units/filed/")
         .and_then(|rest| rest.strip_suffix("-polite"))
@@ -72,7 +74,7 @@ fn apply_refuses_a_unit_that_check_fails_and_prints_what_check_printed() {
     assert_eq!(repo.tree(), before);
     let (_, of_check) = repo.json(&["check"]);
     let (_, of_apply) = repo.json(&["apply"]);
-    assert_eq!(of_apply["problems"], of_check["problems"]);
+    assert_eq!(of_apply.problems, of_check.problems);
 }
 
 #[test]
@@ -93,13 +95,13 @@ fn apply_refuses_when_a_requirement_it_touches_changed_after_the_unit_began() {
         );
         repo.commit("another branch came in");
         let before = repo.tree();
-        let (code, value) = repo.json(&["apply", "--date", "2026-12-11"]);
+        let (code, printed) = repo.json(&["apply", "--date", "2026-12-11"]);
         assert_eq!(code, 1, "{touched}");
-        let problems = value["problems"].as_array().unwrap();
+        let problems = printed.problems;
         assert_eq!(problems.len(), 1, "{touched}");
-        assert_eq!(problems[0]["kind"], "requirement-changed");
-        assert_eq!(problems[0]["requirement"], touched);
-        assert_eq!(problems[0]["spec"], "greeting");
+        assert_eq!(problems[0].kind, "requirement-changed");
+        assert_eq!(problems[0].requirement.as_deref(), Some(touched));
+        assert_eq!(problems[0].spec.as_deref(), Some("greeting"));
         assert_eq!(repo.tree(), before);
     }
 }
@@ -202,6 +204,10 @@ impl Disk for FailingDisk {
     }
 }
 
+fn apply(repo: &Repo, disk: &mut FailingDisk) -> Result<Applied, Vec<Problem>> {
+    change_of(&repo.root, None, "2026-12-11")?.written(disk)
+}
+
 #[test]
 fn apply_changes_no_file_when_it_fails_in_the_middle() {
     let mut whole = FailingDisk {
@@ -210,7 +216,7 @@ fn apply_changes_no_file_when_it_fails_in_the_middle() {
         acts: 0,
     };
     let repo = Repo::with_a_unit("apply-whole");
-    assert!(apply(&repo.root, None, "2026-12-11", &mut whole).is_ok());
+    assert!(apply(&repo, &mut whole).is_ok());
     let acts = whole.acts;
     assert_eq!(acts, 4);
 
@@ -223,7 +229,7 @@ fn apply_changes_no_file_when_it_fails_in_the_middle() {
                 after_the_act,
                 acts: 0,
             };
-            let outcome = apply(&repo.root, None, "2026-12-11", &mut disk);
+            let outcome = apply(&repo, &mut disk);
             let problems = outcome.err().unwrap();
             assert_eq!(problems.len(), 1);
             assert_eq!(problems[0].kind, "unwritable", "{}", problems[0].message);
@@ -246,10 +252,7 @@ fn with_no_spec(label: &str) -> Repo {
     assert_eq!(repo.run(&["start", "leave"]).code, 0);
     repo.write("units/open/leave/proposal.md", "# Leave\n");
     repo.write("units/open/leave/design.md", "# Design\n");
-    repo.write(
-        "units/open/leave/specs/farewell/spec.md",
-        common::FAREWELL_DELTA,
-    );
+    repo.write("units/open/leave/specs/farewell/spec.md", FAREWELL_DELTA);
     repo
 }
 
@@ -268,9 +271,7 @@ fn apply_removes_the_folders_it_made_when_it_fails() {
                 after_the_act,
                 acts: 0,
             };
-            let problems = apply(&repo.root, None, "2026-12-11", &mut disk)
-                .err()
-                .unwrap();
+            let problems = apply(&repo, &mut disk).err().unwrap();
             assert_eq!(problems[0].kind, "unwritable", "{}", problems[0].message);
             assert_eq!(
                 repo.tree(),
@@ -279,4 +280,14 @@ fn apply_removes_the_folders_it_made_when_it_fails() {
             );
         }
     }
+}
+
+#[test]
+fn a_write_that_cannot_take_the_place_of_a_folder_leaves_no_new_file() {
+    let repo = Repo::bare("apply-write-on-a-folder");
+    repo.write("taken/kept.md", "kept\n");
+    let before = repo.tree();
+    let written = RealDisk.write(&repo.root.join("taken"), "new\n");
+    assert!(written.is_err(), "{written:?}");
+    assert_eq!(repo.tree(), before);
 }

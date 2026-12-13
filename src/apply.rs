@@ -2,10 +2,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::check::{check, Problem, UnitRead, BASE, FILED, OPEN, SPECS, SPEC_FILE};
+use crate::check::{check, DeltaRead, Problem, UnitRead, BASE, FILED, OPEN, SPECS, SPEC_FILE};
 use crate::git;
 use crate::plan::applied;
-use crate::text::{printed, spec_of, Requirement};
+use crate::text::{printed, spec_of, Delta, Spec};
 
 pub trait Disk {
     fn write(&mut self, path: &Path, text: &str) -> io::Result<()>;
@@ -14,6 +14,22 @@ pub trait Disk {
 }
 
 pub struct RealDisk;
+
+fn with_the_new_file_removed(fresh: &Path, error: io::Error) -> io::Error {
+    if !fresh.exists() {
+        return error;
+    }
+    match fs::remove_file(fresh) {
+        Ok(()) => error,
+        Err(removal) => io::Error::new(
+            error.kind(),
+            format!(
+                "{error}, and the new file {} could not be removed: {removal}",
+                fresh.display()
+            ),
+        ),
+    }
+}
 
 impl Disk for RealDisk {
     fn write(&mut self, path: &Path, text: &str) -> io::Result<()> {
@@ -24,10 +40,8 @@ impl Disk for RealDisk {
         name.push(".spec-units-new");
         let fresh = path.with_file_name(name);
         fs::write(&fresh, text)
-            .and_then(|_| fs::rename(&fresh, path))
-            .inspect_err(|_| {
-                let _ = fs::remove_file(&fresh);
-            })
+            .and_then(|()| fs::rename(&fresh, path))
+            .map_err(|error| with_the_new_file_removed(&fresh, error))
     }
 
     fn remove(&mut self, path: &Path) -> io::Result<()> {
@@ -117,51 +131,103 @@ fn undo(done: Vec<Undo>) -> Vec<String> {
     failures
 }
 
-fn chosen<'a>(units: &'a [UnitRead], name: Option<&str>) -> Result<&'a UnitRead, Problem> {
-    match name {
-        Some(name) => units.iter().find(|unit| unit.name == name).ok_or_else(|| {
-            Problem::at(
+fn the_one_open(units: Vec<UnitRead>) -> Result<UnitRead, Vec<Problem>> {
+    let names: Vec<String> = units.iter().map(|unit| unit.name.clone()).collect();
+    let mut units = units.into_iter();
+    match (units.next(), units.next()) {
+        (Some(unit), None) => Ok(unit),
+        (None, _) => Err(vec![Problem::at(
+            "no-open-unit",
+            OPEN,
+            "no unit is open here".to_string(),
+        )]),
+        (Some(_), Some(_)) => Err(vec![Problem::at(
+            "several-open-units",
+            OPEN,
+            format!(
+                "several units are open here ({}), so name the one to apply",
+                names.join(", ")
+            ),
+        )]),
+    }
+}
+
+fn chosen(units: Vec<UnitRead>, name: Option<&str>) -> Result<UnitRead, Vec<Problem>> {
+    let Some(name) = name else {
+        return the_one_open(units);
+    };
+    units
+        .into_iter()
+        .find(|unit| unit.name == name)
+        .ok_or_else(|| {
+            vec![Problem::at(
                 "no-such-unit",
                 &format!("{OPEN}/{name}"),
                 format!("no open unit has the name {name}"),
-            )
-        }),
-        None => match units {
-            [unit] => Ok(unit),
-            [] => Err(Problem::at(
-                "no-open-unit",
-                OPEN,
-                "no unit is open here".to_string(),
-            )),
-            several => {
-                let names: Vec<&str> = several.iter().map(|unit| unit.name.as_str()).collect();
-                Err(Problem::at(
-                    "several-open-units",
-                    OPEN,
-                    format!(
-                        "several units are open here ({}), so name the one to apply",
-                        names.join(", ")
-                    ),
-                ))
-            }
-        },
+            )]
+        })
+}
+
+fn touched_by(delta: &Delta) -> Vec<&str> {
+    let is_given_by_a_rename = |name: &str| delta.renamed.iter().any(|rename| rename.to == name);
+    delta
+        .renamed
+        .iter()
+        .map(|rename| rename.from.as_str())
+        .chain(
+            delta
+                .removed
+                .iter()
+                .map(|requirement| requirement.name.as_str()),
+        )
+        .chain(
+            delta
+                .modified
+                .iter()
+                .map(|requirement| requirement.name.as_str())
+                .filter(|name| !is_given_by_a_rename(name)),
+        )
+        .collect()
+}
+
+fn body_in(spec: Option<&Spec>, name: &str) -> Option<String> {
+    spec?
+        .requirements
+        .iter()
+        .find(|requirement| requirement.name == name)
+        .map(|requirement| requirement.body.clone())
+}
+
+fn changed_since(before: Option<&Spec>, main: Option<&Spec>, delta: &Delta) -> Vec<String> {
+    touched_by(delta)
+        .into_iter()
+        .filter(|name| body_in(before, name) != body_in(main, name))
+        .map(str::to_string)
+        .collect()
+}
+
+fn change_of_a_spec(read: &DeltaRead, path: String, created: bool) -> SpecChange {
+    SpecChange {
+        name: read.spec.clone(),
+        path,
+        created,
+        added: read.delta.added.len(),
+        modified: read.delta.modified.len(),
+        removed: read.delta.removed.len(),
+        renamed: read.delta.renamed.len(),
     }
 }
 
-fn same(before: Option<&Requirement>, now: Option<&Requirement>) -> bool {
-    match (before, now) {
-        (Some(before), Some(now)) => before.body == now.body,
-        (None, None) => true,
-        _ => false,
-    }
+pub struct Change {
+    root: PathBuf,
+    unit: String,
+    path_of_the_unit: String,
+    filed: String,
+    writes: Vec<(String, String)>,
+    specs: Vec<SpecChange>,
 }
 
-pub fn apply(
-    root: &Path,
-    name: Option<&str>,
-    date: &str,
-    disk: &mut dyn Disk,
-) -> Result<Applied, Vec<Problem>> {
+pub fn change_of(root: &Path, name: Option<&str>, date: &str) -> Result<Change, Vec<Problem>> {
     let report = check(root).map_err(|error| {
         vec![Problem::at(
             "unreadable",
@@ -169,7 +235,7 @@ pub fn apply(
             format!("the specs and the units cannot be read: {error}"),
         )]
     })?;
-    let unit = chosen(&report.units, name).map_err(|problem| vec![problem])?;
+    let unit = chosen(report.units, name)?;
     if !report.problems.is_empty() {
         return Err(report.problems);
     }
@@ -185,68 +251,34 @@ pub fn apply(
     }
 
     let mut problems = Vec::new();
-    let mut writes: Vec<(String, String)> = Vec::new();
-    let mut changes = Vec::new();
+    let mut writes = Vec::new();
+    let mut specs = Vec::new();
     for read in &unit.deltas {
         let path = format!("{SPECS}/{}/{SPEC_FILE}", read.spec);
-        let main = report.specs.iter().find(|spec| spec.name == read.spec);
-        let before = git::file_at(root, &base, &path).map(|text| spec_of(&text).0);
-        let targets = read.delta.renamed.iter().map(|rename| &rename.to);
-        let touched = read
-            .delta
-            .renamed
+        let main = report
+            .specs
             .iter()
-            .map(|rename| &rename.from)
-            .chain(
-                read.delta
-                    .removed
-                    .iter()
-                    .map(|requirement| &requirement.name),
-            )
-            .chain(
-                read.delta
-                    .modified
-                    .iter()
-                    .map(|requirement| &requirement.name)
-                    .filter(|name| !targets.clone().any(|target| target == *name)),
+            .find(|spec| spec.name == read.spec)
+            .map(|spec| &spec.spec);
+        let before = git::file_at(root, &base, &path).map(|text| spec_of(&text).0);
+        for requirement in changed_since(before.as_ref(), main, &read.delta) {
+            problems.push(
+                Problem::at(
+                    "requirement-changed",
+                    &read.path,
+                    format!(
+                        "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}",
+                        read.spec
+                    ),
+                )
+                .of_unit(&unit.name)
+                .of_spec(&read.spec)
+                .of_requirement(Some(&requirement)),
             );
-        for requirement in touched {
-            let find = |requirements: &[Requirement]| {
-                requirements
-                    .iter()
-                    .find(|candidate| &candidate.name == requirement)
-                    .cloned()
-            };
-            let then = before.as_ref().and_then(|spec| find(&spec.requirements));
-            let now = main.and_then(|spec| find(&spec.spec.requirements));
-            if !same(then.as_ref(), now.as_ref()) {
-                problems.push(
-                    Problem::at(
-                        "requirement-changed",
-                        &read.path,
-                        format!(
-                            "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}",
-                            read.spec
-                        ),
-                    )
-                    .of_unit(&unit.name)
-                    .of_spec(&read.spec)
-                    .of_requirement(Some(requirement)),
-                );
-            }
         }
-        let (result, _) = applied(&read.spec, main.map(|spec| &spec.spec), &read.delta);
-        if let Some(result) = result {
+        if let (Some(result), _) = applied(&read.spec, main, &read.delta) {
             writes.push((path.clone(), printed(&result)));
-            changes.push(SpecChange {
-                name: read.spec.clone(),
-                path,
-                created: main.is_none(),
-                added: read.delta.added.len(),
-                modified: read.delta.modified.len(),
-                removed: read.delta.removed.len(),
-                renamed: read.delta.renamed.len(),
-            });
+            specs.push(change_of_a_spec(read, path, main.is_none()));
         }
     }
 
@@ -264,71 +296,81 @@ pub fn apply(
     if !problems.is_empty() {
         return Err(problems);
     }
-
-    let mut done = Vec::new();
-    let outcome = write_all(root, unit, &writes, &filed, disk, &mut done);
-    if let Err((path, error)) = outcome {
-        let mut problems = vec![Problem::at(
-            "unwritable",
-            &path,
-            format!("the result could not be written, and no file was changed: {error}"),
-        )
-        .of_unit(&unit.name)];
-        let failures = undo(done);
-        if !failures.is_empty() {
-            problems = vec![Problem::at(
-                "half-written",
-                &path,
-                format!(
-                    "the result could not be written ({error}), and these could not be put back: {}",
-                    failures.join("; ")
-                ),
-            )
-            .of_unit(&unit.name)];
-        }
-        return Err(problems);
-    }
-
-    Ok(Applied {
-        unit: unit.name.clone(),
+    Ok(Change {
+        root: root.to_path_buf(),
+        unit: unit.name,
+        path_of_the_unit: unit.path,
         filed,
-        specs: changes,
+        writes,
+        specs,
     })
 }
 
-fn write_all(
-    root: &Path,
-    unit: &UnitRead,
-    writes: &[(String, String)],
-    filed: &str,
-    disk: &mut dyn Disk,
-    done: &mut Vec<Undo>,
-) -> Result<(), (String, io::Error)> {
-    for (path, text) in writes {
-        let file = root.join(path);
-        for folder in folders_to_make(root, &file).into_iter().rev() {
+impl Change {
+    fn write_all(
+        &self,
+        disk: &mut dyn Disk,
+        done: &mut Vec<Undo>,
+    ) -> Result<(), (String, io::Error)> {
+        for (path, text) in &self.writes {
+            let file = self.root.join(path);
+            for folder in folders_to_make(&self.root, &file).into_iter().rev() {
+                done.push(Undo::RemoveFolder(folder));
+            }
+            let before = fs::read_to_string(&file).ok();
+            done.push(Undo::Restore(file.clone(), before));
+            disk.write(&file, text)
+                .map_err(|error| (path.clone(), error))?;
+        }
+
+        let base_path = format!("{}/{BASE}", self.path_of_the_unit);
+        let base_file = self.root.join(&base_path);
+        let before = fs::read_to_string(&base_file).ok();
+        done.push(Undo::Restore(base_file.clone(), before));
+        disk.remove(&base_file)
+            .map_err(|error| (base_path.clone(), error))?;
+
+        let from = self.root.join(&self.path_of_the_unit);
+        let to = self.root.join(&self.filed);
+        for folder in folders_to_make(&self.root, &to).into_iter().rev() {
             done.push(Undo::RemoveFolder(folder));
         }
-        let before = fs::read_to_string(&file).ok();
-        done.push(Undo::Restore(file.clone(), before));
-        disk.write(&file, text)
-            .map_err(|error| (path.clone(), error))?;
+        done.push(Undo::MoveBack(from.clone(), to.clone()));
+        disk.rename(&from, &to)
+            .map_err(|error| (self.filed.clone(), error))?;
+        Ok(())
     }
 
-    let base_path = format!("{}/{BASE}", unit.path);
-    let base_file = root.join(&base_path);
-    let before = fs::read_to_string(&base_file).ok();
-    done.push(Undo::Restore(base_file.clone(), before));
-    disk.remove(&base_file)
-        .map_err(|error| (base_path.clone(), error))?;
-
-    let from = root.join(&unit.path);
-    let to = root.join(filed);
-    for folder in folders_to_make(root, &to).into_iter().rev() {
-        done.push(Undo::RemoveFolder(folder));
+    pub fn written(self, disk: &mut dyn Disk) -> Result<Applied, Vec<Problem>> {
+        let mut done = Vec::new();
+        if let Err((path, error)) = self.write_all(disk, &mut done) {
+            let failures = undo(done);
+            let problem = if failures.is_empty() {
+                Problem::at(
+                    "unwritable",
+                    &path,
+                    format!("the result could not be written, and no file was changed: {error}"),
+                )
+            } else {
+                Problem::at(
+                    "half-written",
+                    &path,
+                    format!(
+                        "the result could not be written ({error}), and these could not be put back: {}",
+                        failures.join("; ")
+                    ),
+                )
+            };
+            return Err(vec![problem.of_unit(&self.unit)]);
+        }
+        Ok(Applied {
+            unit: self.unit,
+            filed: self.filed,
+            specs: self.specs,
+        })
     }
-    done.push(Undo::MoveBack(from.clone(), to.clone()));
-    disk.rename(&from, &to)
-        .map_err(|error| (filed.to_string(), error))?;
-    Ok(())
+}
+
+pub fn apply(root: &Path, name: Option<&str>, date: &str) -> Result<Applied, Vec<Problem>> {
+    change_of(root, name, date)?.written(&mut RealDisk)
 }

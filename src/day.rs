@@ -1,6 +1,7 @@
 use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[must_use]
 pub fn is_a_day(text: &str) -> bool {
     let bytes = text.as_bytes();
     bytes.len() == 10
@@ -10,8 +11,9 @@ pub fn is_a_day(text: &str) -> bool {
         })
 }
 
+#[must_use]
 pub fn day_of(seconds: u64) -> String {
-    let days = (seconds / 86_400) as i64 + 719_468;
+    let days = seconds / 86_400 + 719_468;
     let era = days / 146_097;
     let day_of_era = days % 146_097;
     let year_of_era =
@@ -24,10 +26,11 @@ pub fn day_of(seconds: u64) -> String {
     } else {
         shifted_month - 9
     };
-    let year = year_of_era + era * 400 + if month <= 2 { 1 } else { 0 };
+    let year = year_of_era + era * 400 + u64::from(month <= 2);
     format!("{year:04}-{month:02}-{day:02}")
 }
 
+#[must_use]
 pub fn today() -> String {
     let local = Command::new("date")
         .arg("+%Y-%m-%d")
@@ -39,16 +42,12 @@ pub fn today() -> String {
         .and_then(|output| String::from_utf8(output.stdout).ok())
         .map(|text| text.trim().to_string())
         .filter(|text| is_a_day(text));
-    match local {
-        Some(day) => day,
-        None => {
-            let seconds = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_secs())
-                .unwrap_or(0);
-            day_of(seconds)
-        }
-    }
+    local.unwrap_or_else(|| {
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_secs());
+        day_of(seconds)
+    })
 }
 
 #[cfg(test)]
@@ -65,6 +64,7 @@ mod tests {
         assert_eq!(day_of(1_709_251_200), "2024-03-01");
         assert_eq!(day_of(1_797_033_600), "2026-12-12");
         assert_eq!(day_of(4_102_444_800), "2100-01-01");
+        assert_eq!(day_of(4_107_542_400), "2100-03-01");
     }
 
     #[test]
