@@ -117,7 +117,7 @@ fn the_source_holds_no_comment() {
 
 #[test]
 fn the_readme_says_what_is_proven() {
-    let readme = fs::read_to_string(Path::new(ROOT).join("README.md")).unwrap();
+    let readme = readme();
     let (_, rest) = readme.split_once("## What is proven").unwrap();
     let section = rest.split("\n## ").next().unwrap();
     for named in [
@@ -295,8 +295,72 @@ fn the_workflow_names_one_whole_release_of_each_tool() {
 fn the_workflow_installs_the_release_of_anneal_that_the_readme_names() {
     let releases = releases_of(&workflow());
     let anneal = releases.iter().find(|(tool, _)| tool == "ANNEAL").unwrap();
-    let readme = fs::read_to_string(Path::new(ROOT).join("README.md")).unwrap();
-    assert!(readme.contains(&format!("`cargo-anneal` {}", anneal.1)));
+    assert!(readme().contains(&format!("`cargo-anneal` {}", anneal.1)));
+}
+
+fn readme() -> String {
+    fs::read_to_string(Path::new(ROOT).join("README.md")).unwrap()
+}
+
+fn code_of(text: &str) -> Vec<&str> {
+    text.split('`').skip(1).step_by(2).collect()
+}
+
+fn paragraph_on_the_test_of_the_proof() -> String {
+    let text = readme();
+    let (_, rest) = text.split_once("## Testing").unwrap();
+    let section = rest.split("\n## ").next().unwrap();
+    let paragraph = section
+        .split("\n\n")
+        .find(|paragraph| code_of(paragraph).contains(&"cargo anneal verify"))
+        .unwrap();
+    paragraph.to_string()
+}
+
+fn sentence_on_the_setup_of_anneal() -> String {
+    let paragraph = paragraph_on_the_test_of_the_proof();
+    let sentence = paragraph
+        .split(". ")
+        .find(|sentence| code_of(sentence).contains(&"cargo anneal setup"))
+        .unwrap();
+    sentence.to_string()
+}
+
+#[test]
+fn the_readme_names_the_command_that_fetches_the_toolchain_of_anneal() {
+    assert!(sentence_on_the_setup_of_anneal().contains("fetches the toolchain of anneal"));
+}
+
+#[test]
+fn the_readme_says_that_the_tests_of_the_proof_fail_without_the_toolchain() {
+    assert!(sentence_on_the_setup_of_anneal().contains("the tests of the proof fail without it"));
+}
+
+#[test]
+fn the_workflow_runs_the_setup_that_the_readme_names_before_the_tests() {
+    let text = workflow();
+    let tests = line_of(&text, "cargo test --workspace").unwrap();
+    let sentence = sentence_on_the_setup_of_anneal();
+    let named: Vec<&str> = code_of(&sentence)
+        .into_iter()
+        .filter(|code| code.starts_with("cargo anneal"))
+        .collect();
+    assert_eq!(named.len(), 1);
+    for command in named {
+        let step = text.lines().position(|line| line.trim() == command);
+        assert!(step.is_some_and(|step| step < tests), "{command}");
+    }
+}
+
+#[test]
+fn the_readme_holds_no_command_that_installs_a_tool() {
+    let text = readme();
+    for code in code_of(&text) {
+        assert!(
+            !words_of(code).iter().any(|word| word == "install"),
+            "{code}"
+        );
+    }
 }
 
 #[test]
