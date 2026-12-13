@@ -1,6 +1,6 @@
 use apply_core::{added, modified, position, removed, renamed, Entry};
 
-use crate::text::{head_of_a_new_spec, head_with_purpose, Delta, Requirement, Spec};
+use crate::text::{head_of_a_new_spec, head_with_purpose, Delta, Rename, Requirement, Spec};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
@@ -11,141 +11,180 @@ pub struct Finding {
 }
 
 #[derive(Default)]
-struct Names(Vec<String>);
+struct Texts(Vec<String>);
 
-impl Names {
-    fn id(&mut self, name: &str) -> usize {
-        match self.0.iter().position(|known| known == name) {
-            Some(id) => id,
-            None => {
-                self.0.push(name.to_string());
-                self.0.len() - 1
-            }
+impl Texts {
+    fn id_of(&mut self, text: &str) -> usize {
+        if let Some(id) = self.0.iter().position(|known| known == text) {
+            return id;
         }
+        self.id_of_a_new(text)
     }
-}
 
-fn finding(kind: &'static str, name: &str, line: usize, message: String) -> Finding {
-    Finding {
-        kind,
-        requirement: Some(name.to_string()),
-        line: Some(line),
-        message,
+    fn id_of_a_new(&mut self, text: &str) -> usize {
+        self.0.push(text.to_string());
+        self.0.len() - 1
+    }
+
+    fn text_of(&self, id: usize) -> String {
+        self.0.get(id).cloned().unwrap_or_default()
     }
 }
 
 fn missing(name: &str, line: usize, act: &str) -> Finding {
-    finding(
-        "requirement-missing",
-        name,
-        line,
-        format!("the delta {act} the requirement \"{name}\", which the main spec does not hold"),
-    )
+    Finding {
+        kind: "requirement-missing",
+        requirement: Some(name.to_string()),
+        line: Some(line),
+        message: format!(
+            "the delta {act} the requirement \"{name}\", which the main spec does not hold"
+        ),
+    }
 }
 
 fn exists(name: &str, line: usize, act: &str) -> Finding {
-    finding(
-        "requirement-exists",
-        name,
-        line,
-        format!("the delta {act} the requirement \"{name}\", which the main spec already holds"),
-    )
+    Finding {
+        kind: "requirement-exists",
+        requirement: Some(name.to_string()),
+        line: Some(line),
+        message: format!(
+            "the delta {act} the requirement \"{name}\", which the main spec already holds"
+        ),
+    }
 }
 
 fn without_scenario(requirement: &Requirement) -> Option<Finding> {
     if requirement.scenarios().is_empty() {
-        Some(finding(
-            "requirement-without-scenario",
-            &requirement.name,
-            requirement.line,
-            format!(
+        Some(Finding {
+            kind: "requirement-without-scenario",
+            requirement: Some(requirement.name.clone()),
+            line: Some(requirement.line),
+            message: format!(
                 "the requirement \"{}\" of the delta has no scenario",
                 requirement.name
             ),
-        ))
+        })
     } else {
         None
     }
 }
 
+fn modified_twice(requirement: &Requirement) -> Finding {
+    Finding {
+        kind: "requirement-twice",
+        requirement: Some(requirement.name.clone()),
+        line: Some(requirement.line),
+        message: format!(
+            "the delta modifies the requirement \"{}\" twice",
+            requirement.name
+        ),
+    }
+}
+
+#[derive(Default)]
+struct Plan {
+    names: Texts,
+    bodies: Texts,
+    entries: Vec<Entry>,
+    modified: Vec<usize>,
+    findings: Vec<Finding>,
+}
+
+impl Plan {
+    fn of(main: Option<&Spec>) -> Plan {
+        let mut plan = Plan::default();
+        for requirement in main.iter().flat_map(|main| &main.requirements) {
+            let entry = Entry {
+                name: plan.names.id_of(&requirement.name),
+                body: plan.bodies.id_of_a_new(&requirement.body),
+            };
+            plan.entries.push(entry);
+        }
+        plan
+    }
+
+    fn rename(&mut self, rename: &Rename) {
+        let from = self.names.id_of(&rename.from);
+        let to = self.names.id_of(&rename.to);
+        if position(&self.entries, from).is_none() {
+            self.findings
+                .push(missing(&rename.from, rename.line, "renames"));
+        } else if position(&self.entries, to).is_some() {
+            self.findings
+                .push(exists(&rename.to, rename.line, "renames another to"));
+        } else {
+            self.entries = renamed(&self.entries, from, to);
+        }
+    }
+
+    fn remove(&mut self, requirement: &Requirement) {
+        let name = self.names.id_of(&requirement.name);
+        if position(&self.entries, name).is_none() {
+            self.findings
+                .push(missing(&requirement.name, requirement.line, "removes"));
+        } else {
+            self.entries = removed(&self.entries, name);
+        }
+    }
+
+    fn modify(&mut self, requirement: &Requirement) {
+        let name = self.names.id_of(&requirement.name);
+        self.findings.extend(without_scenario(requirement));
+        if self.modified.contains(&name) {
+            self.findings.push(modified_twice(requirement));
+        } else if position(&self.entries, name).is_none() {
+            self.findings
+                .push(missing(&requirement.name, requirement.line, "modifies"));
+        } else {
+            self.modified.push(name);
+            let body = self.bodies.id_of_a_new(&requirement.body);
+            self.entries = modified(&self.entries, name, body);
+        }
+    }
+
+    fn add(&mut self, requirement: &Requirement) {
+        let name = self.names.id_of(&requirement.name);
+        self.findings.extend(without_scenario(requirement));
+        if position(&self.entries, name).is_some() {
+            self.findings
+                .push(exists(&requirement.name, requirement.line, "adds"));
+        } else {
+            let body = self.bodies.id_of_a_new(&requirement.body);
+            self.entries = added(&self.entries, Entry { name, body });
+        }
+    }
+
+    fn requirements(&self) -> Vec<Requirement> {
+        self.entries
+            .iter()
+            .map(|entry| Requirement {
+                name: self.names.text_of(entry.name),
+                body: self.bodies.text_of(entry.body),
+                line: 0,
+                body_line: 0,
+            })
+            .collect()
+    }
+}
+
+#[must_use]
 pub fn applied(
     capability: &str,
     main: Option<&Spec>,
     delta: &Delta,
 ) -> (Option<Spec>, Vec<Finding>) {
-    let mut findings = Vec::new();
-    let mut names = Names::default();
-    let mut bodies: Vec<String> = Vec::new();
-    let mut entries: Vec<Entry> = Vec::new();
-    if let Some(main) = main {
-        for requirement in &main.requirements {
-            bodies.push(requirement.body.clone());
-            entries.push(Entry {
-                name: names.id(&requirement.name),
-                body: bodies.len() - 1,
-            });
-        }
-    }
-
+    let mut plan = Plan::of(main);
     for rename in &delta.renamed {
-        let from = names.id(&rename.from);
-        let to = names.id(&rename.to);
-        if position(&entries, from).is_none() {
-            findings.push(missing(&rename.from, rename.line, "renames"));
-        } else if position(&entries, to).is_some() {
-            findings.push(exists(&rename.to, rename.line, "renames another to"));
-        } else {
-            entries = renamed(&entries, from, to);
-        }
+        plan.rename(rename);
     }
-
     for requirement in &delta.removed {
-        let name = names.id(&requirement.name);
-        if position(&entries, name).is_none() {
-            findings.push(missing(&requirement.name, requirement.line, "removes"));
-        } else {
-            entries = removed(&entries, name);
-        }
+        plan.remove(requirement);
     }
-
-    let mut changed: Vec<usize> = Vec::new();
     for requirement in &delta.modified {
-        let name = names.id(&requirement.name);
-        findings.extend(without_scenario(requirement));
-        if changed.contains(&name) {
-            findings.push(finding(
-                "requirement-twice",
-                &requirement.name,
-                requirement.line,
-                format!(
-                    "the delta modifies the requirement \"{}\" twice",
-                    requirement.name
-                ),
-            ));
-        } else if position(&entries, name).is_none() {
-            findings.push(missing(&requirement.name, requirement.line, "modifies"));
-        } else {
-            changed.push(name);
-            bodies.push(requirement.body.clone());
-            entries = modified(&entries, name, bodies.len() - 1);
-        }
+        plan.modify(requirement);
     }
-
     for requirement in &delta.added {
-        let name = names.id(&requirement.name);
-        findings.extend(without_scenario(requirement));
-        if position(&entries, name).is_some() {
-            findings.push(exists(&requirement.name, requirement.line, "adds"));
-        } else {
-            bodies.push(requirement.body.clone());
-            entries = added(
-                &entries,
-                Entry {
-                    name,
-                    body: bodies.len() - 1,
-                },
-            );
-        }
+        plan.add(requirement);
     }
 
     let head = match (main, &delta.purpose) {
@@ -153,7 +192,7 @@ pub fn applied(
         (Some(main), None) => main.head.clone(),
         (None, Some(purpose)) => head_of_a_new_spec(capability, purpose),
         (None, None) => {
-            findings.push(Finding {
+            plan.findings.push(Finding {
                 kind: "purpose-missing",
                 requirement: None,
                 line: None,
@@ -163,28 +202,16 @@ pub fn applied(
         }
     };
 
-    if !findings.is_empty() {
-        return (None, findings);
+    if !plan.findings.is_empty() {
+        return (None, plan.findings);
     }
 
-    let requirements = entries
-        .iter()
-        .map(|entry| Requirement {
-            name: names.0[entry.name].clone(),
-            body: bodies[entry.body].clone(),
-            line: 0,
-            body_line: 0,
-        })
-        .collect();
-    let tail = main.map(|main| main.tail.clone()).unwrap_or_default();
-    (
-        Some(Spec {
-            head,
-            requirements,
-            tail,
-        }),
-        findings,
-    )
+    let spec = Spec {
+        head,
+        requirements: plan.requirements(),
+        tail: main.map_or_default(|main| main.tail.clone()),
+    };
+    (Some(spec), plan.findings)
 }
 
 #[cfg(test)]

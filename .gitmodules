@@ -1,0 +1,4 @@
+[submodule "code-checks"]
+	path = code-checks
+	url = https://github.com/Pleand-inc/code-checks.git
+	branch = main

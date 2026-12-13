@@ -4,6 +4,14 @@ use std::process::{Command, Stdio};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const SHOUTED: [&str; 5] = ["critical", "important", "never", "shall", "must"];
+const PROVEN: [&str; 4] = [
+    "is_modified",
+    "body_after_modify",
+    "stays_after_remove",
+    "name_after_rename",
+];
+const LINT: &str = "node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml";
+const INSTALL_OF_THE_LINT: &str = "pnpm install --frozen-lockfile --ignore-scripts";
 
 fn words_of(text: &str) -> Vec<String> {
     text.split(|character: char| !character.is_ascii_alphabetic())
@@ -124,21 +132,36 @@ fn the_source_holds_no_comment() {
     assert!(read > 20, "{read}");
 }
 
+fn section_of_the_readme(heading: &str) -> String {
+    let readme = readme();
+    let (_, rest) = readme.split_once(heading).unwrap();
+    rest.split("\n## ").next().unwrap().to_string()
+}
+
 #[test]
 fn the_readme_says_what_is_proven() {
-    let readme = readme();
-    let (_, rest) = readme.split_once("## What is proven").unwrap();
-    let section = rest.split("\n## ").next().unwrap();
+    let section = section_of_the_readme("## What is proven");
     for named in [
-        "body_after_modify",
-        "stays_after_remove",
-        "name_after_rename",
         "cargo anneal verify --request request.json",
         "0.2.0-alpha.18",
         "are not proven",
         "The tests of `apply-core` cover them.",
     ] {
         assert!(section.contains(named), "{named}");
+    }
+}
+
+#[test]
+fn the_readme_states_what_is_proven_of_each_of_the_four_functions() {
+    let section = section_of_the_readme("## What is proven");
+    for function in PROVEN {
+        let start = format!("| `{function}` | ");
+        let row = section.lines().find_map(|line| line.strip_prefix(&start));
+        let statement = row.and_then(|row| row.strip_suffix(" |"));
+        assert!(
+            statement.is_some_and(|statement| statement.split(' ').count() > 5),
+            "{function}"
+        );
     }
 }
 
@@ -286,7 +309,7 @@ fn the_workflow_names_one_whole_release_of_each_tool() {
     let text = workflow();
     let releases = releases_of(&text);
     let tools: Vec<&str> = releases.iter().map(|(tool, _)| tool.as_str()).collect();
-    assert_eq!(tools, ["RUST", "NODE", "QUINT", "JAVA", "ANNEAL"]);
+    assert_eq!(tools, ["RUST", "NODE", "PNPM", "QUINT", "JAVA", "ANNEAL"]);
     for (tool, release) in &releases {
         let parts: Vec<&str> = release.split('.').collect();
         assert!(parts.len() >= 3, "{tool}: {release}");
@@ -365,14 +388,13 @@ fn the_workflow_runs_the_setup_that_the_readme_names_before_the_tests() {
 }
 
 #[test]
-fn the_readme_holds_no_command_that_installs_a_tool() {
+fn the_readme_holds_no_command_that_installs_beyond_the_packages_of_the_lint() {
     let text = readme();
-    for code in code_of(&text) {
-        assert!(
-            !words_of(code).iter().any(|word| word == "install"),
-            "{code}"
-        );
-    }
+    let installs: Vec<&str> = code_of(&text)
+        .into_iter()
+        .filter(|code| words_of(code).iter().any(|word| word == "install"))
+        .collect();
+    assert_eq!(installs, [INSTALL_OF_THE_LINT]);
 }
 
 #[test]
@@ -398,7 +420,7 @@ fn the_workflow_names_each_action_by_the_hash_of_a_commit() {
         .lines()
         .filter_map(|line| line.trim().strip_prefix("- uses: "))
         .collect();
-    assert!(!actions.is_empty());
+    assert_ne!(actions, Vec::<&str>::new());
     for action in actions {
         let (_, hash) = action.split_once('@').unwrap();
         assert_eq!(hash.len(), 40, "{action}");
@@ -492,6 +514,230 @@ fn the_step_after_the_one_that_puts_rust_on_the_runner_checks_the_format() {
     assert!(runs(next, "cargo fmt --all --check"), "{next:?}");
 }
 
+fn step_that_runs(start: &str) -> (usize, Vec<String>) {
+    steps_of_the_workflow()
+        .into_iter()
+        .enumerate()
+        .find(|(_, step)| runs(step, start))
+        .unwrap()
+}
+
+fn holds(step: &[String], whole: &str) -> bool {
+    step.iter().any(|line| line == whole)
+}
+
+#[test]
+fn one_step_of_the_workflow_runs_the_lint_with_no_word_after_it() {
+    let steps = steps_of_the_workflow();
+    let commands: Vec<&String> = steps
+        .iter()
+        .flatten()
+        .filter(|line| line.contains("lint-rust"))
+        .collect();
+    assert_eq!(commands, [LINT]);
+}
+
+#[test]
+fn the_step_of_the_lint_names_no_folder_to_run_in() {
+    let step = step_that_runs(LINT).1;
+    assert!(
+        !step.iter().any(|line| line.contains("working-directory")),
+        "{step:?}"
+    );
+}
+
+#[test]
+fn the_step_of_the_lint_comes_after_node_and_before_the_tools_of_the_tests() {
+    let lint = step_that_runs(LINT).0;
+    assert!(step_that_runs("uses: actions/setup-node@").0 < lint);
+    for tool in [
+        "npm install --global \"@informalsystems/quint@",
+        "uses: actions/setup-java@",
+        "cargo install cargo-anneal",
+    ] {
+        assert!(lint < step_that_runs(tool).0, "{tool}");
+    }
+}
+
+#[test]
+fn the_checkout_takes_the_submodule_in_before_the_lint() {
+    let (place, step) = step_that_runs("uses: actions/checkout@");
+    assert!(holds(&step, "submodules: true"), "{step:?}");
+    assert!(place < step_that_runs(LINT).0);
+}
+
+#[test]
+fn the_step_that_puts_rust_on_the_runner_installs_clippy_before_the_lint() {
+    let (place, step) = step_that_runs("rustup toolchain install");
+    let components = step
+        .iter()
+        .filter(|line| line.starts_with("rustup toolchain install \"$RUST_RELEASE\" "))
+        .filter(|line| line.contains(" --component clippy"))
+        .count();
+    assert_eq!(components, 1, "{step:?}");
+    assert!(place < step_that_runs(LINT).0);
+}
+
+#[test]
+fn the_packages_of_the_lint_are_installed_in_code_checks_after_pnpm_and_before_the_lint() {
+    let pnpm = step_that_runs("npm install --global \"pnpm@$PNPM_RELEASE\"").0;
+    let (place, step) = step_that_runs(INSTALL_OF_THE_LINT);
+    assert!(holds(&step, INSTALL_OF_THE_LINT), "{step:?}");
+    assert!(holds(&step, "working-directory: code-checks"), "{step:?}");
+    assert!(pnpm < place);
+    assert!(place < step_that_runs(LINT).0);
+}
+
+#[test]
+fn a_step_fetches_the_crates_with_the_lock_file_as_it_is_before_the_lint() {
+    let (place, step) = step_that_runs("cargo fetch");
+    assert!(holds(&step, "cargo fetch --locked"), "{step:?}");
+    assert!(place < step_that_runs(LINT).0);
+}
+
+#[test]
+fn one_step_compares_each_release_that_the_workflow_names_with_the_tool_on_the_runner() {
+    let step = step_that_runs("rustc --version").1;
+    for (tool, _) in releases_of(&workflow()) {
+        let release = format!("${tool}_RELEASE");
+        let compared = step.iter().filter(|line| line.contains(&release)).count();
+        assert_eq!(compared, 1, "{tool}");
+    }
+}
+
+#[test]
+fn the_repository_names_one_submodule_code_checks_on_the_branch_main() {
+    let text = fs::read_to_string(Path::new(ROOT).join(".gitmodules")).unwrap();
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    assert_eq!(
+        lines,
+        [
+            "[submodule \"code-checks\"]",
+            "path = code-checks",
+            "url = https://github.com/Pleand-inc/code-checks.git",
+            "branch = main",
+        ]
+    );
+}
+
+#[test]
+fn the_folder_code_checks_is_the_commit_of_a_submodule_and_nothing_more() {
+    let output = Command::new("git")
+        .current_dir(ROOT)
+        .args(["ls-files", "--stage", "--", "code-checks"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let listed = String::from_utf8(output.stdout).unwrap();
+    let entries: Vec<&str> = listed.lines().collect();
+    assert_eq!(entries.len(), 1, "{listed}");
+    for entry in entries {
+        assert!(
+            entry.starts_with("160000 ") && entry.ends_with("\tcode-checks"),
+            "{entry}"
+        );
+    }
+}
+
+#[test]
+fn the_readme_names_the_two_commands_that_give_what_the_lint_needs() {
+    let part = section_of_the_readme("## Linting");
+    let code = code_of(&part);
+    for named in [
+        "git submodule update --init",
+        INSTALL_OF_THE_LINT,
+        "code-checks",
+    ] {
+        assert!(code.contains(&named), "{named}");
+    }
+}
+
+#[test]
+fn the_readme_gives_the_command_of_the_lint_that_the_workflow_runs() {
+    let step = step_that_runs("node code-checks/").1;
+    let run: Vec<&String> = step
+        .iter()
+        .filter(|line| line.starts_with("node "))
+        .collect();
+    let part = section_of_the_readme("## Linting");
+    let given: Vec<&str> = part
+        .lines()
+        .filter(|line| line.starts_with("node "))
+        .collect();
+    assert_eq!(given.len(), 1, "{given:?}");
+    assert_eq!(run, given);
+}
+
+#[test]
+fn the_readme_names_the_releases_of_node_and_of_pnpm_that_the_workflow_names() {
+    let part = section_of_the_readme("## Linting");
+    let releases = releases_of(&workflow());
+    for (tool, name) in [("NODE", "Node"), ("PNPM", "pnpm")] {
+        let release = releases.iter().find(|(named, _)| named == tool).unwrap();
+        assert!(part.contains(&format!("{name} {}", release.1)), "{name}");
+    }
+}
+
+fn rust_files_of_the_tests() -> Vec<String> {
+    let tests = Path::new(ROOT).join("tests");
+    let mut files = Vec::new();
+    files_in(&tests, &mut files);
+    let mut names: Vec<String> = files
+        .iter()
+        .filter(|file| file.extension().is_some_and(|kind| kind == "rs"))
+        .map(|file| {
+            file.strip_prefix(&tests)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+fn rust_files_outside_the_commands() -> Vec<String> {
+    rust_files_of_the_tests()
+        .into_iter()
+        .filter(|file| !file.starts_with("commands/"))
+        .collect()
+}
+
+#[test]
+fn the_rust_files_outside_the_commands_are_the_model_the_proof_and_the_repository() {
+    assert_eq!(
+        rust_files_outside_the_commands(),
+        ["model.rs", "proof.rs", "repository.rs"]
+    );
+}
+
+#[test]
+fn the_binary_of_the_commands_names_the_modules_of_its_tests_and_of_the_helpers() {
+    let text = fs::read_to_string(Path::new(ROOT).join("tests/commands/main.rs")).unwrap();
+    let modules: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix("mod "))
+        .collect();
+    assert_eq!(
+        modules,
+        ["apply;", "check;", "common;", "json;", "life;", "start;"]
+    );
+}
+
+#[test]
+fn no_file_of_tests_outside_the_commands_takes_a_module_in() {
+    for file in rust_files_outside_the_commands() {
+        let text = fs::read_to_string(Path::new(ROOT).join("tests").join(&file)).unwrap();
+        for (index, line) in text.lines().enumerate() {
+            let line = line.trim_start();
+            let takes_a_module_in = ["mod ", "pub mod ", "#[path"]
+                .iter()
+                .any(|start| line.starts_with(start));
+            assert!(!takes_a_module_in, "{file}:{}", index + 1);
+        }
+    }
+}
+
 fn files_of_the_repository() -> Vec<String> {
     let output = Command::new("git")
         .current_dir(ROOT)
@@ -534,7 +780,7 @@ fn the_repository_holds_no_file_of_settings_for_rustfmt() {
 fn no_rust_file_holds_an_attribute_of_rustfmt() {
     let files: Vec<String> = files_of_the_repository()
         .into_iter()
-        .filter(|file| file.ends_with(".rs"))
+        .filter(|file| Path::new(file).extension().is_some_and(|kind| kind == "rs"))
         .collect();
     assert!(files.iter().any(|file| file == "tests/repository.rs"));
     for file in files {

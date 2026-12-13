@@ -1,6 +1,4 @@
-mod common;
-
-use common::Repo;
+use crate::common::Repo;
 
 #[test]
 fn start_makes_the_folder_and_says_what_the_unit_lacks() {
@@ -28,6 +26,29 @@ fn start_refuses_a_name_whose_folder_exists() {
     assert_eq!(ran.code, 1);
     assert!(ran.err.contains("units/open/polite"), "{}", ran.err);
     assert!(ran.err.contains("the name polite is in use"), "{}", ran.err);
+    assert_eq!(repo.tree(), before);
+}
+
+#[test]
+fn start_says_why_the_folder_cannot_be_made_and_leaves_nothing_of_it() {
+    let repo = Repo::on_branch("start-unwritable", "feat/polite");
+    repo.write("units/open", "");
+    let before = repo.tree();
+    let (code, printed) = repo.json(&["start", "polite"]);
+    assert_eq!(code, 1);
+    let told: Vec<(&str, bool)> = printed
+        .problems
+        .iter()
+        .map(|problem| {
+            (
+                problem.kind.as_str(),
+                problem
+                    .message
+                    .starts_with("the folder of the unit cannot be made: "),
+            )
+        })
+        .collect();
+    assert_eq!(told, [("unwritable", true)]);
     assert_eq!(repo.tree(), before);
 }
 

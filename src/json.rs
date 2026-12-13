@@ -1,3 +1,5 @@
+use std::fmt::{self, Write};
+
 pub enum Json {
     Null,
     Bool(bool),
@@ -8,10 +10,12 @@ pub enum Json {
 }
 
 impl Json {
+    #[must_use]
     pub fn text(value: &str) -> Json {
         Json::Text(value.to_string())
     }
 
+    #[must_use]
     pub fn text_or_null(value: Option<&str>) -> Json {
         match value {
             Some(value) => Json::text(value),
@@ -19,6 +23,7 @@ impl Json {
         }
     }
 
+    #[must_use]
     pub fn number_or_null(value: Option<usize>) -> Json {
         match value {
             Some(value) => Json::Number(value),
@@ -26,65 +31,67 @@ impl Json {
         }
     }
 
+    #[must_use]
     pub fn list_of_texts(values: &[String]) -> Json {
         Json::List(values.iter().map(|value| Json::text(value)).collect())
     }
 
+    #[must_use]
     pub fn printed(&self) -> String {
-        let mut out = String::new();
-        self.print_into(&mut out);
-        out
+        self.to_string()
     }
+}
 
-    fn print_into(&self, out: &mut String) {
+impl fmt::Display for Json {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Json::Null => out.push_str("null"),
-            Json::Bool(true) => out.push_str("true"),
-            Json::Bool(false) => out.push_str("false"),
-            Json::Number(value) => out.push_str(&value.to_string()),
-            Json::Text(value) => print_text_into(value, out),
+            Json::Null => formatter.write_str("null"),
+            Json::Bool(true) => formatter.write_str("true"),
+            Json::Bool(false) => formatter.write_str("false"),
+            Json::Number(value) => write!(formatter, "{value}"),
+            Json::Text(value) => print_text(value, formatter),
             Json::List(items) => {
-                out.push('[');
+                formatter.write_str("[")?;
                 for (index, item) in items.iter().enumerate() {
                     if index > 0 {
-                        out.push(',');
+                        formatter.write_str(",")?;
                     }
-                    item.print_into(out);
+                    item.fmt(formatter)?;
                 }
-                out.push(']');
+                formatter.write_str("]")
             }
             Json::Object(fields) => {
-                out.push('{');
+                formatter.write_str("{")?;
                 for (index, (name, value)) in fields.iter().enumerate() {
                     if index > 0 {
-                        out.push(',');
+                        formatter.write_str(",")?;
                     }
-                    print_text_into(name, out);
-                    out.push(':');
-                    value.print_into(out);
+                    print_text(name, formatter)?;
+                    formatter.write_str(":")?;
+                    value.fmt(formatter)?;
                 }
-                out.push('}');
+                formatter.write_str("}")
             }
         }
     }
 }
 
-fn print_text_into(value: &str, out: &mut String) {
-    out.push('"');
+fn print_text(value: &str, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    formatter.write_str("\"")?;
     for character in value.chars() {
         match character {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            character if (character as u32) < 0x20 => {
-                out.push_str(&format!("\\u{:04x}", character as u32));
+            '"' => formatter.write_str("\\\"")?,
+            '\\' => formatter.write_str("\\\\")?,
+            '\n' => formatter.write_str("\\n")?,
+            '\r' => formatter.write_str("\\r")?,
+            '\t' => formatter.write_str("\\t")?,
+            character if u32::from(character) < 0x20 => {
+                write!(formatter, "\\u{:04x}", u32::from(character))?;
             }
-            character => out.push(character),
+            character => formatter.write_char(character)?,
         }
     }
-    out.push('"');
+    formatter.write_str("\"")
 }
 
 #[cfg(test)]

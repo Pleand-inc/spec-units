@@ -9,7 +9,12 @@
   },
   "scope": {
     "kind": "selected_unit",
-    "roots": ["body_after_modify", "stays_after_remove", "name_after_rename"]
+    "roots": [
+      "is_modified",
+      "body_after_modify",
+      "stays_after_remove",
+      "name_after_rename"
+    ]
   },
   "proof": {
     "source_root": "proof",
