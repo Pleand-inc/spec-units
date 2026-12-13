@@ -387,6 +387,55 @@ fn the_workflow_runs_the_setup_that_the_readme_names_before_the_tests() {
     }
 }
 
+fn sentence_on_another_computer() -> String {
+    let paragraph = paragraph_on_the_test_of_the_proof();
+    let sentence = paragraph
+        .split(". ")
+        .find(|sentence| sentence.starts_with("On another computer "))
+        .unwrap();
+    sentence.to_string()
+}
+
+#[test]
+fn the_readme_says_which_computer_the_toolchain_of_anneal_is_built_for() {
+    let paragraph = paragraph_on_the_test_of_the_proof();
+    assert!(paragraph
+        .split(". ")
+        .any(|sentence| sentence == "The toolchain is built for x86-64 Linux with glibc alone"));
+}
+
+#[test]
+fn the_readme_says_that_the_setup_fetches_nothing_on_another_computer() {
+    assert!(sentence_on_another_computer().contains("`cargo anneal setup` fetches nothing"));
+}
+
+#[test]
+fn the_readme_says_that_the_tests_that_verify_fail_on_another_computer() {
+    assert!(
+        sentence_on_another_computer().contains("the tests that run `cargo anneal verify` fail")
+    );
+}
+
+#[test]
+fn the_readme_says_that_the_check_of_a_pull_request_runs_the_tests_that_verify() {
+    assert!(sentence_on_another_computer().contains("the check of a pull request runs them"));
+}
+
+#[test]
+fn the_readme_names_no_other_computer_to_run_the_proof_on() {
+    let text = readme().to_lowercase();
+    for way in [
+        "container",
+        "docker",
+        "podman",
+        "emulat",
+        "qemu",
+        "virtual machine",
+    ] {
+        assert!(!text.contains(way), "{way}");
+    }
+}
+
 #[test]
 fn the_readme_holds_no_command_that_installs_beyond_the_packages_of_the_lint() {
     let text = readme();
