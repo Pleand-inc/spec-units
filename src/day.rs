@@ -70,7 +70,13 @@ mod tests {
     #[test]
     fn a_day_is_four_digits_two_digits_and_two_digits() {
         assert!(is_a_day("2026-12-11"));
-        for text in ["2026-12-1", "2026/12/11", "20261211", "2026-12-111", "today"] {
+        for text in [
+            "2026-12-1",
+            "2026/12/11",
+            "20261211",
+            "2026-12-111",
+            "today",
+        ] {
             assert!(!is_a_day(text), "{text}");
         }
     }

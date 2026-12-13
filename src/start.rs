@@ -96,8 +96,8 @@ pub fn start(root: &Path, name: &str) -> Result<Started, Vec<Problem>> {
     };
 
     let folder = root.join(&path);
-    let written = fs::create_dir_all(&folder)
-        .and_then(|_| fs::write(folder.join(BASE), format!("{base}\n")));
+    let written =
+        fs::create_dir_all(&folder).and_then(|_| fs::write(folder.join(BASE), format!("{base}\n")));
     if let Err(error) = written {
         let _ = fs::remove_file(folder.join(BASE));
         let _ = fs::remove_dir(&folder);

@@ -8,7 +8,11 @@ fn check_passes_a_unit_that_holds_its_files() {
     let ran = repo.run(&["check"]);
     assert_eq!(ran.code, 0, "{}", ran.err);
     assert_eq!(ran.err, "");
-    assert!(ran.out.contains("the unit polite holds its files"), "{}", ran.out);
+    assert!(
+        ran.out.contains("the unit polite holds its files"),
+        "{}",
+        ran.out
+    );
     assert!(
         ran.out.contains("read 1 spec and 1 open unit: no problem"),
         "{}",
@@ -58,7 +62,11 @@ fn check_fails_a_unit_that_holds_steps_to_tick() {
     repo.write("units/open/polite/tasks.md", "# Tasks\n");
     let ran = repo.run(&["check"]);
     assert_eq!(ran.code, 1);
-    assert!(ran.err.contains("units/open/polite/tasks.md"), "{}", ran.err);
+    assert!(
+        ran.err.contains("units/open/polite/tasks.md"),
+        "{}",
+        ran.err
+    );
     repo.remove("units/open/polite/tasks.md");
 
     repo.write(

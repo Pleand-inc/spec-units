@@ -97,7 +97,10 @@ mod tests {
             ("version", Json::Number(1)),
             ("ok", Json::Bool(false)),
             ("unit", Json::Null),
-            ("names", Json::list_of_texts(&["a".to_string(), "b".to_string()])),
+            (
+                "names",
+                Json::list_of_texts(&["a".to_string(), "b".to_string()]),
+            ),
         ]);
         assert_eq!(
             value.printed(),

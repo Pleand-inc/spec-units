@@ -37,10 +37,8 @@ fn file_of(unit: &str, part: &str) -> String {
 
 fn traces_of(module: &str, count: usize, steps: usize, invariant: bool) -> Vec<Value> {
     let quint = std::env::var("QUINT").unwrap_or_else(|_| "quint".to_string());
-    let folder = std::env::temp_dir().join(format!(
-        "spec-units-traces-{}-{module}",
-        std::process::id()
-    ));
+    let folder =
+        std::env::temp_dir().join(format!("spec-units-traces-{}-{module}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     let pattern = folder.join("trace_{seq}.itf.json");
@@ -195,7 +193,10 @@ fn replay(trace: &Value, label: &str, seen: &mut Seen) -> Result<(), String> {
         .collect();
     let repo = Repo::bare(label);
     repo.git(&["init", "--quiet", "--initial-branch", &states[0].branch]);
-    repo.write("specs/thing/spec.md", &thing("The thing holds, as of change 0."));
+    repo.write(
+        "specs/thing/spec.md",
+        &thing("The thing holds, as of change 0."),
+    );
     repo.commit("the beginning");
     let mut drifts = 0;
 

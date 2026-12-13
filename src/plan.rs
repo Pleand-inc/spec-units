@@ -68,7 +68,11 @@ fn without_scenario(requirement: &Requirement) -> Option<Finding> {
     }
 }
 
-pub fn applied(capability: &str, main: Option<&Spec>, delta: &Delta) -> (Option<Spec>, Vec<Finding>) {
+pub fn applied(
+    capability: &str,
+    main: Option<&Spec>,
+    delta: &Delta,
+) -> (Option<Spec>, Vec<Finding>) {
     let mut findings = Vec::new();
     let mut names = Names::default();
     let mut bodies: Vec<String> = Vec::new();
@@ -153,9 +157,7 @@ pub fn applied(capability: &str, main: Option<&Spec>, delta: &Delta) -> (Option<
                 kind: "purpose-missing",
                 requirement: None,
                 line: None,
-                message: format!(
-                    "the delta makes the spec {capability} and gives it no Purpose"
-                ),
+                message: format!("the delta makes the spec {capability} and gives it no Purpose"),
             });
             String::new()
         }
@@ -213,7 +215,8 @@ mod tests {
 
     #[test]
     fn a_rename_alone_keeps_the_text_and_the_scenarios() {
-        let delta = delta_of("## RENAMED Requirements\n\n- FROM: A widget stops\n- TO: A widget halts\n").0;
+        let delta =
+            delta_of("## RENAMED Requirements\n\n- FROM: A widget stops\n- TO: A widget halts\n").0;
         let (spec, _) = applied("widgets", Some(&main()), &delta);
         assert_eq!(
             printed(&spec.unwrap()),
@@ -252,7 +255,8 @@ mod tests {
 
     #[test]
     fn a_rename_to_a_name_in_use_is_refused() {
-        let delta = delta_of("## RENAMED Requirements\n\n- FROM: A widget turns\n- TO: A widget hums\n").0;
+        let delta =
+            delta_of("## RENAMED Requirements\n\n- FROM: A widget turns\n- TO: A widget hums\n").0;
         let (_, findings) = applied("widgets", Some(&main()), &delta);
         assert_eq!(kinds(&findings), vec!["requirement-exists"]);
     }

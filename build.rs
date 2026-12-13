@@ -43,7 +43,10 @@ fn main() {
         .filter(|commit| !commit.trim().is_empty())
         .or_else(|| {
             if own {
-                git(&folder, &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
+                git(
+                    &folder,
+                    &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+                )
             } else {
                 None
             }

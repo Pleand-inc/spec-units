@@ -89,12 +89,21 @@ fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
 fn the_source_holds_no_comment() {
     let root = Path::new(ROOT);
     let mut files = vec![root.join("build.rs")];
-    for folder in ["src", "tests", "models", "apply-core/src", "apply-core/proof"] {
+    for folder in [
+        "src",
+        "tests",
+        "models",
+        "apply-core/src",
+        "apply-core/proof",
+    ] {
         files_in(&root.join(folder), &mut files);
     }
     let mut read = 0;
     for file in files {
-        let kind = file.extension().and_then(|kind| kind.to_str()).unwrap_or("");
+        let kind = file
+            .extension()
+            .and_then(|kind| kind.to_str())
+            .unwrap_or("");
         let openers: &[&str] = match kind {
             "rs" | "qnt" => &["//", "/*"],
             "lean" => &["--", "/-"],
@@ -138,7 +147,10 @@ fn the_binary_depends_on_the_core_alone() {
     let manifest = fs::read_to_string(Path::new(ROOT).join("Cargo.toml")).unwrap();
     let (_, rest) = manifest.split_once("[dependencies]").unwrap();
     let section = rest.split("\n[").next().unwrap();
-    let named: Vec<&str> = section.lines().filter(|line| !line.trim().is_empty()).collect();
+    let named: Vec<&str> = section
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
     assert_eq!(named, ["apply-core = { path = \"apply-core\" }"]);
 }
 
@@ -402,6 +414,140 @@ fn the_workflow_saves_no_cache_and_uploads_no_file() {
     let words = words_of(&workflow());
     for kept in ["cache", "upload", "artifact"] {
         assert!(!words.iter().any(|word| word == kept), "{kept}");
+    }
+}
+
+fn steps_of_the_workflow() -> Vec<Vec<String>> {
+    workflow()
+        .split("\n      - ")
+        .skip(1)
+        .map(|step| {
+            step.lines()
+                .map(|line| line.trim().trim_start_matches("run: ").to_string())
+                .collect()
+        })
+        .collect()
+}
+
+fn runs(step: &[String], start: &str) -> bool {
+    step.iter().any(|line| line.starts_with(start))
+}
+
+#[test]
+fn the_workflow_checks_the_format_with_one_command_that_ends_at_check() {
+    let steps = steps_of_the_workflow();
+    let commands: Vec<&String> = steps
+        .iter()
+        .flatten()
+        .filter(|line| line.starts_with("cargo fmt"))
+        .collect();
+    assert_eq!(commands, ["cargo fmt --all --check"]);
+}
+
+#[test]
+fn the_workflow_holds_no_condition() {
+    let text = workflow();
+    let conditions: Vec<&str> = text
+        .lines()
+        .map(|line| line.trim().trim_start_matches("- "))
+        .filter(|line| line.starts_with("if:"))
+        .collect();
+    assert!(conditions.is_empty(), "{conditions:?}");
+}
+
+#[test]
+fn the_workflow_lets_no_step_fail_without_failing_the_run() {
+    assert!(!workflow().contains("continue-on-error"));
+}
+
+#[test]
+fn the_workflow_installs_rustfmt_with_the_release_of_rust_that_it_names() {
+    let steps = steps_of_the_workflow();
+    let installs: Vec<&String> = steps
+        .iter()
+        .flatten()
+        .filter(|line| line.starts_with("rustup toolchain install"))
+        .collect();
+    assert_eq!(installs.len(), 1);
+    for install in installs {
+        let words: Vec<&str> = install.split(' ').collect();
+        assert!(words.contains(&"\"$RUST_RELEASE\""), "{install}");
+        assert!(
+            words
+                .windows(2)
+                .any(|pair| pair == ["--component", "rustfmt"]),
+            "{install}"
+        );
+    }
+}
+
+#[test]
+fn the_step_after_the_one_that_puts_rust_on_the_runner_checks_the_format() {
+    let steps = steps_of_the_workflow();
+    let next = steps
+        .iter()
+        .skip_while(|step| !runs(step, "rustup toolchain install"))
+        .nth(1)
+        .unwrap();
+    assert!(runs(next, "cargo fmt --all --check"), "{next:?}");
+}
+
+fn files_of_the_repository() -> Vec<String> {
+    let output = Command::new("git")
+        .current_dir(ROOT)
+        .args(["ls-files", "--cached", "--others", "--exclude-standard"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+fn files_named(names: &[&str]) -> Vec<String> {
+    files_of_the_repository()
+        .into_iter()
+        .filter(|file| names.contains(&file.rsplit('/').next().unwrap_or(file)))
+        .collect()
+}
+
+#[test]
+fn the_search_of_the_repository_finds_a_file_by_its_name() {
+    assert_eq!(files_named(&["Cargo.lock"]), ["Cargo.lock"]);
+}
+
+#[test]
+fn no_file_of_the_repository_names_another_toolchain() {
+    let found = files_named(&["rust-toolchain.toml", "rust-toolchain"]);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn the_repository_holds_no_file_of_settings_for_rustfmt() {
+    let found = files_named(&["rustfmt.toml", ".rustfmt.toml"]);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn no_rust_file_holds_an_attribute_of_rustfmt() {
+    let files: Vec<String> = files_of_the_repository()
+        .into_iter()
+        .filter(|file| file.ends_with(".rs"))
+        .collect();
+    assert!(files.iter().any(|file| file == "tests/repository.rs"));
+    for file in files {
+        let text = fs::read_to_string(Path::new(ROOT).join(&file)).unwrap();
+        for (index, line) in text.lines().enumerate() {
+            let line = line.trim_start();
+            let attribute = line.starts_with("#[") || line.starts_with("#![");
+            assert!(
+                !(attribute && line.contains("rustfmt")),
+                "{file}:{}",
+                index + 1
+            );
+        }
     }
 }
 

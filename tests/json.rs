@@ -24,7 +24,10 @@ fn kind_of(value: &Value) -> &'static str {
 }
 
 fn gather(path: &str, value: &Value, found: &mut BTreeMap<String, BTreeSet<&'static str>>) {
-    found.entry(path.to_string()).or_default().insert(kind_of(value));
+    found
+        .entry(path.to_string())
+        .or_default()
+        .insert(kind_of(value));
     match value {
         Value::Array(items) => {
             for item in items {
@@ -148,7 +151,10 @@ fn check_prints_null_for_a_document_that_the_unit_lacks() {
 #[test]
 fn check_prints_null_for_a_document_that_is_not_text() {
     let repo = Repo::with_a_unit("json-bytes");
-    repo.write_bytes("units/open/polite/design.md", &[0x23, 0x20, 0xff, 0xfe, 0x0a]);
+    repo.write_bytes(
+        "units/open/polite/design.md",
+        &[0x23, 0x20, 0xff, 0xfe, 0x0a],
+    );
     let (code, value) = repo.json(&["check"]);
     assert_eq!(code, 1);
     let unit = &value["units"][0];

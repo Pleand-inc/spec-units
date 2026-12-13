@@ -11,10 +11,8 @@ const FILES: [&str; 4] = [
 ];
 
 fn copy_of_the_core(label: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!(
-        "spec-units-proof-{label}-{}",
-        std::process::id()
-    ));
+    let folder =
+        std::env::temp_dir().join(format!("spec-units-proof-{label}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
     for file in FILES {
         let target = folder.join(file);

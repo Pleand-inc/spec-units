@@ -102,12 +102,7 @@ fn run(command: &str, arguments: Arguments, root: PathBuf) -> ExitCode {
             let outcome = start(&root, name);
             let object = output::of_start(&outcome);
             match &outcome {
-                Ok(started) => finish(
-                    arguments.json,
-                    object,
-                    output::lines_of_start(started),
-                    &[],
-                ),
+                Ok(started) => finish(arguments.json, object, output::lines_of_start(started), &[]),
                 Err(problems) => finish(arguments.json, object, Vec::new(), problems),
             }
         }
@@ -136,12 +131,7 @@ fn run(command: &str, arguments: Arguments, root: PathBuf) -> ExitCode {
             let outcome = apply(&root, name, &day, &mut RealDisk);
             let object = output::of_apply(&outcome);
             match &outcome {
-                Ok(applied) => finish(
-                    arguments.json,
-                    object,
-                    output::lines_of_apply(applied),
-                    &[],
-                ),
+                Ok(applied) => finish(arguments.json, object, output::lines_of_apply(applied), &[]),
                 Err(problems) => finish(arguments.json, object, Vec::new(), problems),
             }
         }

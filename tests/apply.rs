@@ -246,7 +246,10 @@ fn with_no_spec(label: &str) -> Repo {
     assert_eq!(repo.run(&["start", "leave"]).code, 0);
     repo.write("units/open/leave/proposal.md", "# Leave\n");
     repo.write("units/open/leave/design.md", "# Design\n");
-    repo.write("units/open/leave/specs/farewell/spec.md", common::FAREWELL_DELTA);
+    repo.write(
+        "units/open/leave/specs/farewell/spec.md",
+        common::FAREWELL_DELTA,
+    );
     repo
 }
 
