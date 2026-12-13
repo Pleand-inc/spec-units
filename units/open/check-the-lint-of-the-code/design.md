@@ -53,7 +53,7 @@ Counted at the commit that the unit begins at, with the levels of `code-checks` 
 ### The workflow names the release of Node and of pnpm
 
 - Reason: the lint is a script of TypeScript that Node runs without a build, and pnpm installs its packages. The requirement on releases names the tools whose release decides what a run does, and with this step Node and pnpm are two of them. The workflow already names a release of Node, for `quint`; the requirement did not say so. The release of pnpm is the one that `package.json` of `code-checks` names at the commit of the submodule, 12.26.0.
-The release of Node stays the one that the workflow names for `quint`, 26.15.0: `package.json` of `code-checks` names 26.14.0, and the install and the lint ran under 26.15.0 on the computer on which this unit was written. `npm install --global` puts pnpm on the runner, as it puts `quint` there.
+The release of Node stays the one that the workflow names for `quint`, 26.15.0: `package.json` of `code-checks` names 26.14.0, and the install and the lint ran under 26.15.0 on the computer on which this unit was written. `npm install --global` puts pnpm on the runner, as it puts `quint` there. The install of the packages also fetches the Node that `code-checks` names, into `code-checks`; on the runner, `node` stayed the Node of the workflow after it.
 - Cost: no test compares the releases with those of `code-checks`, since it would read a file of the submodule and fail in a clone that has not checked the submodule out. A submodule moved to a commit of `code-checks` that needs another Node or pnpm needs the releases of the workflow moved with it.
 
 ### The readme names one command that installs
@@ -113,9 +113,9 @@ Home holds this repository as a submodule and builds its binary; the submodule o
 
 ## What is not tried
 
-No run of the workflow has run the lint or verified the core of this unit; the pull request of the unit is the first. The time of the install and of Clippy on the runner is not measured.
+No run of the workflow has failed on a finding of the lint. The first run of the pull request of this unit ran the step on code without a finding: the install of the packages took 2 seconds on its runner, and the lint 3.
 
-`cargo anneal verify` runs on Linux on x86-64 alone, and the ten tests that call it fail on the computer on which the unit was built. There, the Lean of the toolchain of anneal checked `Proof.lean` against the capture that the trial took of its core, with the name of one function changed to the name of this unit. It passed that capture. It failed each of nine captures changed by hand as the nine changed cores change the core, with an answer that is the same for every pair of names written as the comparison of a name with itself. What `cargo anneal verify` captures from each changed core, and whether it ends with 1 for it, is not tried.
+`cargo anneal verify` runs on Linux on x86-64 alone, so the ten tests that call it fail on a computer of another kind. That first run ran them: the core was verified, and each of the nine changed cores ended with 1.
 
 No test looks for the commit of the submodule in the branch `main` of `code-checks`: it would need the history of that branch, which a checkout of the workflow does not fetch. The commit was looked for by hand when the submodule was added.
 
