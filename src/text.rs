@@ -45,13 +45,31 @@ pub struct Delta {
 const REQUIREMENT: &str = "Requirement:";
 const SCENARIO: &str = "Scenario:";
 
-struct Line<'a> {
-    number: usize,
-    text: &'a str,
-    heading: Option<(usize, &'a str)>,
+struct Heading {
+    level: usize,
+    title: String,
 }
 
-fn lines_of(text: &str) -> Vec<Line<'_>> {
+struct Line {
+    number: usize,
+    text: String,
+    heading: Option<Heading>,
+}
+
+impl Line {
+    fn is_blank(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+
+    fn title_at(&self, level: usize) -> Option<&str> {
+        self.heading
+            .as_ref()
+            .filter(|heading| heading.level == level)
+            .map(|heading| heading.title.as_str())
+    }
+}
+
+fn lines_of(text: &str) -> Vec<Line> {
     let mut fence: Option<&str> = None;
     let mut lines = Vec::new();
     for (index, text) in text.lines().enumerate() {
@@ -68,176 +86,189 @@ fn lines_of(text: &str) -> Vec<Line<'_>> {
             (None, Some(mark)) => fence = Some(mark),
             (Some(open), Some(mark)) if open == mark => fence = None,
             (None, None) => heading = heading_of(text),
-            _ => {}
+            (Some(_), Some(_) | None) => {}
         }
         lines.push(Line {
             number: index + 1,
-            text,
+            text: text.to_string(),
             heading,
         });
     }
     lines
 }
 
-fn heading_of(line: &str) -> Option<(usize, &str)> {
-    let level = line.chars().take_while(|character| *character == '#').count();
-    if level == 0 || level > 6 {
+fn heading_of(line: &str) -> Option<Heading> {
+    let rest = line.trim_start_matches('#');
+    let level = line.len() - rest.len();
+    if level == 0 || level > 6 || !rest.starts_with(' ') {
         return None;
     }
-    let rest = &line[level..];
-    if !rest.starts_with(' ') {
-        return None;
-    }
-    Some((level, rest.trim()))
+    Some(Heading {
+        level,
+        title: rest.trim().to_string(),
+    })
 }
 
-fn name_after<'a>(title: &'a str, label: &str) -> Option<&'a str> {
-    title.strip_prefix(label).map(str::trim)
-}
-
-fn block_of(lines: &[Line<'_>]) -> String {
-    let mut first = 0;
-    let mut last = lines.len();
-    while first < last && lines[first].text.trim().is_empty() {
-        first += 1;
-    }
-    while last > first && lines[last - 1].text.trim().is_empty() {
-        last -= 1;
-    }
-    lines[first..last]
+fn block_of(lines: &[Line]) -> String {
+    lines
         .iter()
         .map(|line| line.text.trim_end())
         .collect::<Vec<_>>()
         .join("\n")
+        .trim_matches('\n')
+        .to_string()
+}
+
+fn cut_at(lines: &[Line], opens: fn(&Line) -> bool) -> (&[Line], &[Line]) {
+    lines
+        .iter()
+        .position(opens)
+        .and_then(|place| lines.split_at_checked(place))
+        .unwrap_or((lines, &[]))
+}
+
+fn sections_of(lines: &[Line], opens: fn(&Line) -> bool) -> Vec<(&Line, &[Line])> {
+    let (_, mut rest) = cut_at(lines, opens);
+    let mut sections = Vec::new();
+    while let Some((opening, after)) = rest.split_first() {
+        let (body, next) = cut_at(after, opens);
+        sections.push((opening, body));
+        rest = next;
+    }
+    sections
 }
 
 impl Requirement {
+    #[must_use]
     pub fn text(&self) -> String {
         let lines = lines_of(&self.body);
-        let end = lines
-            .iter()
-            .position(|line| is_scenario(line))
-            .unwrap_or(lines.len());
-        block_of(&lines[..end])
+        let (before, _) = cut_at(&lines, is_scenario);
+        block_of(before)
     }
 
+    #[must_use]
     pub fn scenarios(&self) -> Vec<Scenario> {
         let lines = lines_of(&self.body);
-        let starts: Vec<usize> = (0..lines.len())
-            .filter(|index| is_scenario(&lines[*index]))
-            .collect();
-        let mut scenarios = Vec::new();
-        for (place, start) in starts.iter().enumerate() {
-            let end = starts.get(place + 1).copied().unwrap_or(lines.len());
-            let (_, title) = lines[*start].heading.unwrap_or((4, ""));
-            scenarios.push(Scenario {
-                name: name_after(title, SCENARIO).unwrap_or("").to_string(),
-                text: block_of(&lines[start + 1..end]),
-                line: self.body_line + lines[*start].number - 1,
-            });
-        }
-        scenarios
+        sections_of(&lines, is_scenario)
+            .into_iter()
+            .map(|(opening, body)| Scenario {
+                name: scenario_named_by(opening).unwrap_or_default().to_string(),
+                text: block_of(body),
+                line: self.body_line + opening.number - 1,
+            })
+            .collect()
     }
 }
 
-fn is_scenario(line: &Line<'_>) -> bool {
-    matches!(line.heading, Some((4, title)) if name_after(title, SCENARIO).is_some())
+fn scenario_named_by(line: &Line) -> Option<&str> {
+    line.title_at(4)?.strip_prefix(SCENARIO).map(str::trim)
 }
 
-fn is_requirement(line: &Line<'_>) -> bool {
-    matches!(line.heading, Some((3, title)) if name_after(title, REQUIREMENT).is_some())
+fn requirement_named_by(line: &Line) -> Option<&str> {
+    line.title_at(3)?.strip_prefix(REQUIREMENT).map(str::trim)
 }
 
-fn ends_a_section(line: &Line<'_>) -> bool {
-    matches!(line.heading, Some((level, _)) if level <= 2)
+fn is_scenario(line: &Line) -> bool {
+    scenario_named_by(line).is_some()
 }
 
-fn requirements_of(lines: &[Line<'_>], faults: &mut Vec<Fault>) -> Vec<Requirement> {
-    let starts: Vec<usize> = (0..lines.len())
-        .filter(|index| is_requirement(&lines[*index]))
-        .collect();
-    let before = starts.first().copied().unwrap_or(lines.len());
-    if let Some(line) = lines[..before]
-        .iter()
-        .find(|line| !line.text.trim().is_empty())
-    {
+fn is_requirement(line: &Line) -> bool {
+    requirement_named_by(line).is_some()
+}
+
+fn opens_a_section(line: &Line) -> bool {
+    line.title_at(2).is_some()
+}
+
+fn ends_a_section(line: &Line) -> bool {
+    line.heading
+        .as_ref()
+        .is_some_and(|heading| heading.level <= 2)
+}
+
+fn opens_the_requirements(line: &Line) -> bool {
+    line.title_at(2) == Some("Requirements")
+}
+
+fn opens_the_purpose(line: &Line) -> bool {
+    line.title_at(2) == Some("Purpose")
+}
+
+fn requirements_of(lines: &[Line], faults: &mut Vec<Fault>) -> Vec<Requirement> {
+    let (before, _) = cut_at(lines, is_requirement);
+    if let Some(line) = before.iter().find(|line| !line.is_blank()) {
         faults.push(Fault {
             line: line.number,
             message: "text stands before the first requirement of the section".to_string(),
         });
     }
     let mut requirements = Vec::new();
-    for (place, start) in starts.iter().enumerate() {
-        let end = starts.get(place + 1).copied().unwrap_or(lines.len());
-        let (_, title) = lines[*start].heading.unwrap_or((3, ""));
-        let name = name_after(title, REQUIREMENT).unwrap_or("").to_string();
+    for (opening, body) in sections_of(lines, is_requirement) {
+        let name = requirement_named_by(opening)
+            .unwrap_or_default()
+            .to_string();
         if name.is_empty() {
             faults.push(Fault {
-                line: lines[*start].number,
+                line: opening.number,
                 message: "a requirement has no name".to_string(),
             });
         }
-        let body_line = lines[start + 1..end]
+        let body_line = body
             .iter()
-            .find(|line| !line.text.trim().is_empty())
-            .map(|line| line.number)
-            .unwrap_or(lines[*start].number + 1);
+            .find(|line| !line.is_blank())
+            .map_or(opening.number + 1, |line| line.number);
         requirements.push(Requirement {
             name,
-            body: block_of(&lines[start + 1..end]),
-            line: lines[*start].number,
+            body: block_of(body),
+            line: opening.number,
             body_line,
         });
     }
     requirements
 }
 
-fn joined(lines: &[Line<'_>]) -> String {
+fn joined(lines: &[Line]) -> String {
     lines
         .iter()
-        .map(|line| line.text)
+        .map(|line| line.text.as_str())
         .collect::<Vec<_>>()
         .join("\n")
 }
 
+fn no_purpose() -> Fault {
+    Fault {
+        line: 1,
+        message: "the spec has no Purpose".to_string(),
+    }
+}
+
+#[must_use]
 pub fn spec_of(text: &str) -> (Spec, Vec<Fault>) {
     let lines = lines_of(text);
     let mut faults = Vec::new();
-    let start = lines
-        .iter()
-        .position(|line| line.heading == Some((2, "Requirements")));
-    let Some(start) = start else {
+    let (head, from_the_requirements) = cut_at(&lines, opens_the_requirements);
+    let head = joined(head).trim_end().to_string();
+    let Some((_, after)) = from_the_requirements.split_first() else {
         faults.push(Fault {
             line: 1,
             message: "the spec has no section Requirements".to_string(),
         });
+        if purpose_in(&head).is_none() {
+            faults.push(no_purpose());
+        }
         let spec = Spec {
-            head: joined(&lines).trim_end().to_string(),
+            head,
             requirements: Vec::new(),
             tail: String::new(),
         };
-        if purpose_in(&spec.head).is_none() {
-            faults.push(Fault {
-                line: 1,
-                message: "the spec has no Purpose".to_string(),
-            });
-        }
         return (spec, faults);
     };
-    let end = lines[start + 1..]
-        .iter()
-        .position(ends_a_section)
-        .map(|offset| start + 1 + offset)
-        .unwrap_or(lines.len());
-    let head = joined(&lines[..start]).trim_end().to_string();
     if purpose_in(&head).is_none() {
-        faults.push(Fault {
-            line: 1,
-            message: "the spec has no Purpose".to_string(),
-        });
+        faults.push(no_purpose());
     }
-    let requirements = requirements_of(&lines[start + 1..end], &mut faults);
-    let tail = joined(&lines[end..]).trim_end().to_string();
+    let (section, tail) = cut_at(after, ends_a_section);
+    let requirements = requirements_of(section, &mut faults);
+    let tail = joined(tail).trim_end().to_string();
     (
         Spec {
             head,
@@ -248,22 +279,13 @@ pub fn spec_of(text: &str) -> (Spec, Vec<Fault>) {
     )
 }
 
-fn purpose_span(lines: &[Line<'_>]) -> Option<(usize, usize)> {
-    let start = lines
-        .iter()
-        .position(|line| line.heading == Some((2, "Purpose")))?;
-    let end = lines[start + 1..]
-        .iter()
-        .position(ends_a_section)
-        .map(|offset| start + 1 + offset)
-        .unwrap_or(lines.len());
-    Some((start, end))
-}
-
+#[must_use]
 pub fn purpose_in(head: &str) -> Option<String> {
     let lines = lines_of(head);
-    let (start, end) = purpose_span(&lines)?;
-    let purpose = block_of(&lines[start + 1..end]);
+    let (_, from_the_purpose) = cut_at(&lines, opens_the_purpose);
+    let (_, after) = from_the_purpose.split_first()?;
+    let (section, _) = cut_at(after, ends_a_section);
+    let purpose = block_of(section);
     if purpose.is_empty() {
         None
     } else {
@@ -271,24 +293,30 @@ pub fn purpose_in(head: &str) -> Option<String> {
     }
 }
 
+#[must_use]
 pub fn head_with_purpose(head: &str, purpose: &str) -> String {
     let lines = lines_of(head);
-    let Some((start, end)) = purpose_span(&lines) else {
+    let (before, from_the_purpose) = cut_at(&lines, opens_the_purpose);
+    let Some((opening, after)) = from_the_purpose.split_first() else {
         let kept = head.trim_end();
         return format!("{kept}\n\n## Purpose\n\n{purpose}");
     };
-    let mut parts = vec![joined(&lines[..=start]), String::new(), purpose.to_string()];
-    if end < lines.len() {
-        parts.push(String::new());
-        parts.push(joined(&lines[end..]).trim_end().to_string());
+    let (_, rest) = cut_at(after, ends_a_section);
+    let kept = joined(rest);
+    let mut parts: Vec<&str> = before.iter().map(|line| line.text.as_str()).collect();
+    parts.extend([opening.text.as_str(), "", purpose]);
+    if !rest.is_empty() {
+        parts.extend(["", kept.trim_end()]);
     }
     parts.join("\n")
 }
 
+#[must_use]
 pub fn head_of_a_new_spec(capability: &str, purpose: &str) -> String {
     format!("# {capability}\n\n## Purpose\n\n{purpose}")
 }
 
+#[must_use]
 pub fn printed(spec: &Spec) -> String {
     let mut out = String::new();
     out.push_str(spec.head.trim_end());
@@ -316,32 +344,27 @@ const MODIFIED: &str = "MODIFIED Requirements";
 const REMOVED: &str = "REMOVED Requirements";
 const RENAMED: &str = "RENAMED Requirements";
 
+#[must_use]
 pub fn delta_of(text: &str) -> (Delta, Vec<Fault>) {
     let lines = lines_of(text);
     let mut faults = Vec::new();
     let mut delta = Delta::default();
-    let starts: Vec<usize> = (0..lines.len())
-        .filter(|index| matches!(lines[*index].heading, Some((2, _))))
-        .collect();
-    let before = starts.first().copied().unwrap_or(lines.len());
-    for line in &lines[..before] {
-        let is_title = matches!(line.heading, Some((1, _)));
-        if !is_title && !line.text.trim().is_empty() {
-            faults.push(Fault {
-                line: line.number,
-                message: "text stands before the first section of the delta".to_string(),
-            });
-            break;
-        }
+    let (before, _) = cut_at(&lines, opens_a_section);
+    let loose = before
+        .iter()
+        .find(|line| line.title_at(1).is_none() && !line.is_blank());
+    if let Some(line) = loose {
+        faults.push(Fault {
+            line: line.number,
+            message: "text stands before the first section of the delta".to_string(),
+        });
     }
     let mut seen: Vec<&str> = Vec::new();
-    for (place, start) in starts.iter().enumerate() {
-        let end = starts.get(place + 1).copied().unwrap_or(lines.len());
-        let (_, title) = lines[*start].heading.unwrap_or((2, ""));
-        let body = &lines[start + 1..end];
+    for (opening, body) in sections_of(&lines, opens_a_section) {
+        let title = opening.title_at(2).unwrap_or_default();
         if seen.contains(&title) {
             faults.push(Fault {
-                line: lines[*start].number,
+                line: opening.number,
                 message: format!("the delta holds the section {title} twice"),
             });
             continue;
@@ -352,7 +375,7 @@ pub fn delta_of(text: &str) -> (Delta, Vec<Fault>) {
                 let purpose = block_of(body);
                 if purpose.is_empty() {
                     faults.push(Fault {
-                        line: lines[*start].number,
+                        line: opening.number,
                         message: "the Purpose of the delta is empty".to_string(),
                     });
                 } else {
@@ -364,7 +387,7 @@ pub fn delta_of(text: &str) -> (Delta, Vec<Fault>) {
             REMOVED => delta.removed = requirements_of(body, &mut faults),
             RENAMED => delta.renamed = renames_of(body, &mut faults),
             other => faults.push(Fault {
-                line: lines[*start].number,
+                line: opening.number,
                 message: format!("the delta holds a section it does not know: {other}"),
             }),
         }
@@ -383,12 +406,12 @@ pub fn delta_of(text: &str) -> (Delta, Vec<Fault>) {
     (delta, faults)
 }
 
-fn renames_of(lines: &[Line<'_>], faults: &mut Vec<Fault>) -> Vec<Rename> {
+fn renames_of(lines: &[Line], faults: &mut Vec<Fault>) -> Vec<Rename> {
     let mut renames = Vec::new();
     let mut from: Option<(String, usize)> = None;
     for line in lines {
         let text = line.text.trim();
-        if text.is_empty() {
+        if line.is_blank() {
             continue;
         }
         if let Some(name) = renamed_name(text, "- FROM:") {
@@ -429,7 +452,10 @@ fn renames_of(lines: &[Line<'_>], faults: &mut Vec<Fault>) -> Vec<Rename> {
 
 fn renamed_name(line: &str, label: &str) -> Option<String> {
     let rest = line.strip_prefix(label)?.trim();
-    let rest = match rest.strip_prefix('`').and_then(|rest| rest.strip_suffix('`')) {
+    let rest = match rest
+        .strip_prefix('`')
+        .and_then(|rest| rest.strip_suffix('`'))
+    {
         Some(inner) if inner.trim_start().starts_with('#') => inner,
         _ => rest,
     };
@@ -508,9 +534,45 @@ mod tests {
         assert_eq!(spec.requirements[0].scenarios().len(), 1);
     }
 
+    fn levels_of(text: &str) -> Vec<Option<usize>> {
+        lines_of(text)
+            .iter()
+            .map(|line| line.heading.as_ref().map(|heading| heading.level))
+            .collect()
+    }
+
+    #[test]
+    fn a_heading_is_one_to_six_marks_and_then_a_space() {
+        assert_eq!(
+            levels_of("# one\n###### six\n####### seven\n#mark\n indented\n"),
+            [Some(1), Some(6), None, None, None]
+        );
+    }
+
+    #[test]
+    fn a_fence_is_closed_by_the_mark_that_opened_it_alone() {
+        assert_eq!(
+            levels_of("```\n~~~\n# inside\n```\n# outside\n"),
+            [None, None, None, None, Some(1)]
+        );
+    }
+
+    #[test]
+    fn a_requirement_without_a_body_has_its_body_on_the_line_after_its_heading() {
+        let text = "# w\n\n## Purpose\n\nP.\n\n## Requirements\n\n### Requirement: One\n";
+        let (spec, _) = spec_of(text);
+        let lines: Vec<(usize, usize)> = spec
+            .requirements
+            .iter()
+            .map(|requirement| (requirement.line, requirement.body_line))
+            .collect();
+        assert_eq!(lines, [(9, 10)]);
+    }
+
     #[test]
     fn text_before_the_first_requirement_is_a_fault() {
-        let text = "# w\n\n## Purpose\n\nP.\n\n## Requirements\n\nLoose text.\n\n### Requirement: One\n";
+        let text =
+            "# w\n\n## Purpose\n\nP.\n\n## Requirements\n\nLoose text.\n\n### Requirement: One\n";
         let (_, faults) = spec_of(text);
         assert_eq!(faults.len(), 1);
         assert_eq!(faults[0].line, 9);
@@ -571,7 +633,9 @@ mod tests {
 
     #[test]
     fn a_rename_without_its_pair_has_a_fault() {
-        let (_, faults) = delta_of("## RENAMED Requirements\n\n- FROM: A\n- FROM: B\n- TO: C\n- TO: D\nloose\n- FROM: E\n");
+        let (_, faults) = delta_of(
+            "## RENAMED Requirements\n\n- FROM: A\n- FROM: B\n- TO: C\n- TO: D\nloose\n- FROM: E\n",
+        );
         let messages: Vec<&str> = faults.iter().map(|fault| fault.message.as_str()).collect();
         assert_eq!(
             messages,

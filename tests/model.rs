@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::sync::Mutex;
 
 const MODEL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/models/unit-life.qnt");
 const WITH_ONE_RULE_LEFT_OUT: [(&str, &str); 4] = [
@@ -10,7 +9,6 @@ const WITH_ONE_RULE_LEFT_OUT: [(&str, &str); 4] = [
     ("uncheckedApplied", "unitThatFailsTheCheckIsAppliedTest"),
     ("changedApplied", "unitWhoseRequirementChangedIsAppliedTest"),
 ];
-static ONE_SEARCH_AT_A_TIME: Mutex<()> = Mutex::new(());
 const RUNS_OF_THE_MODEL_AS_BUILT: [&str; 6] = [
     "wholeUnitIsAppliedTest",
     "secondStartIsRefusedTest",
@@ -21,11 +19,11 @@ const RUNS_OF_THE_MODEL_AS_BUILT: [&str; 6] = [
 ];
 
 fn scratch(label: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!(
-        "spec-units-model-{label}-{}",
-        std::process::id()
-    ));
-    let _ = fs::remove_dir_all(&folder);
+    let folder =
+        std::env::temp_dir().join(format!("spec-units-model-{label}-{}", std::process::id()));
+    if folder.exists() {
+        fs::remove_dir_all(&folder).unwrap();
+    }
     fs::create_dir_all(&folder).unwrap();
     folder
 }
@@ -41,7 +39,7 @@ fn quint(label: &str, arguments: &[&str]) -> Output {
         .unwrap_or_else(|error| {
             panic!("quint could not be run as {quint}; name it in QUINT or put it on the PATH: {error}")
         });
-    let _ = fs::remove_dir_all(&folder);
+    fs::remove_dir_all(&folder).unwrap();
     output
 }
 
@@ -61,9 +59,6 @@ fn runs_of(module: &str) -> Output {
 }
 
 fn every_state_of(module: &str) -> Output {
-    let _held = ONE_SEARCH_AT_A_TIME
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
     quint(
         &format!("states-{module}"),
         &[
@@ -95,25 +90,27 @@ fn a_model_with_one_rule_left_out_reaches_a_state_that_breaks_it_in_its_run() {
         let output = runs_of(module);
         let printed = printed_by(&output);
         assert!(output.status.success(), "{module}:\n{printed}");
-        assert!(printed.contains(&format!("ok {run}")), "{module}:\n{printed}");
+        assert!(
+            printed.contains(&format!("ok {run}")),
+            "{module}:\n{printed}"
+        );
     }
 }
 
 #[test]
-fn no_state_of_the_model_as_built_breaks_a_rule() {
+fn the_search_of_every_state_passes_the_model_as_built_and_fails_each_with_one_rule_left_out() {
     let output = every_state_of("asBuilt");
     let printed = printed_by(&output);
     assert_eq!(output.status.code(), Some(0), "{printed}");
     assert!(printed.contains("No violation found"), "{printed}");
     assert!(printed.contains("0 states left on queue"), "{printed}");
-}
-
-#[test]
-fn the_search_of_every_state_finds_a_counterexample_in_each_model_with_one_rule_left_out() {
     for (module, _) in WITH_ONE_RULE_LEFT_OUT {
         let output = every_state_of(module);
         let printed = printed_by(&output);
         assert_eq!(output.status.code(), Some(1), "{module}:\n{printed}");
-        assert!(printed.contains("Invariant q_inv is violated"), "{module}:\n{printed}");
+        assert!(
+            printed.contains("Invariant q_inv is violated"),
+            "{module}:\n{printed}"
+        );
     }
 }

@@ -92,15 +92,24 @@ A test replays traces of the model `models/unit-life.qnt` against the binary, an
 
 A test runs the runs of the model: the model as built refuses each step that breaks a rule, and each of the four changed models reaches a state that breaks the invariant. Another searches every state of the model with `quint verify` and TLC: the model as built has to pass, and each changed model has to give a counterexample. `quint` fetches the checker the first time, and the search covers the model, with its two names of units and its four branches, not the binary.
 
-A test runs `cargo anneal verify` on `apply-core`, and three changed cores each have to fail it. Run `cargo anneal setup` once before the tests: it fetches the toolchain of anneal, and the tests of the proof fail without it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
+A test runs `cargo anneal verify` on `apply-core`, and nine changed cores each have to fail it. Run `cargo anneal setup` once before the tests: it fetches the toolchain of anneal, and the tests of the proof fail without it. The toolchain is built for x86-64 Linux with glibc alone. On another computer `cargo anneal setup` fetches nothing and the tests that run `cargo anneal verify` fail; the check of a pull request runs them. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
+
+## Linting
+
+```sh
+node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml
+```
+
+The lint is a script of `code-checks`, which the repository holds as a submodule: Clippy with the levels and the settings of `code-checks`, and a check of the text of each Rust file. The command needs the submodule checked out, Node 26.15.0, pnpm 12.26.0 and the packages of `code-checks`. `git submodule update --init` checks the submodule out, and `pnpm install --frozen-lockfile --ignore-scripts`, run in `code-checks`, installs the packages.
 
 ## What is proven
 
-`apply-core` holds the rules that `apply` follows for each requirement of a main spec. `apply-core/proof/Spec.lean` states three of them in Lean 4, and `apply-core/proof/Proof.lean` proves them of the compiled functions:
+`apply-core` holds the rules that `apply` follows for each requirement of a main spec. `apply-core/proof/Spec.lean` states four of them in Lean 4, and `apply-core/proof/Proof.lean` proves them of the compiled functions:
 
 | Rule | Statement |
 | --- | --- |
-| `body_after_modify` | the named requirement takes its new text, and every other keeps its text |
+| `is_modified` | it is true for the requirement that a modify names, and false for every other |
+| `body_after_modify` | it gives the new text when that answer is true, and the text as it was when the answer is false |
 | `stays_after_remove` | the named requirement goes, and every other stays |
 | `name_after_rename` | the named requirement takes its new name, and every other keeps its name |
 
@@ -109,7 +118,7 @@ cd apply-core
 cargo anneal verify --request request.json
 ```
 
-The proof stops at these three functions. The functions that walk the list of requirements and call the rules are not proven, and neither is the adding of a requirement: anneal 0.2.0-alpha.18, the release the proof is written against, reads no function that builds a list. The tests of `apply-core` cover them.
+The proof stops at these four functions. The functions that walk the list of requirements and call the rules are not proven, the one that hands the answer of `is_modified` to `body_after_modify` among them, and neither is the adding of a requirement: anneal 0.2.0-alpha.18, the release the proof is written against, reads no function that builds a list. The tests of `apply-core` cover them.
 
 ## The skill
 

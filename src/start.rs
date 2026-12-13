@@ -13,6 +13,7 @@ pub struct Started {
     pub lacks: Vec<&'static str>,
 }
 
+#[must_use]
 pub fn fits_as_a_name(name: &str) -> bool {
     let first = name.chars().next();
     let starts_well = matches!(first, Some(character) if character.is_ascii_alphanumeric());
@@ -22,6 +23,22 @@ pub fn fits_as_a_name(name: &str) -> bool {
         })
         && !name.ends_with('.')
         && !name.contains("..")
+}
+
+fn left_after_removing(folder: &Path) -> Vec<String> {
+    let base = folder.join(BASE);
+    let mut left = Vec::new();
+    if base.is_file() {
+        if let Err(error) = fs::remove_file(&base) {
+            left.push(format!("{}: {error}", base.display()));
+        }
+    }
+    if folder.is_dir() {
+        if let Err(error) = fs::remove_dir(folder) {
+            left.push(format!("{}: {error}", folder.display()));
+        }
+    }
+    left
 }
 
 pub fn start(root: &Path, name: &str) -> Result<Started, Vec<Problem>> {
@@ -97,15 +114,18 @@ pub fn start(root: &Path, name: &str) -> Result<Started, Vec<Problem>> {
 
     let folder = root.join(&path);
     let written = fs::create_dir_all(&folder)
-        .and_then(|_| fs::write(folder.join(BASE), format!("{base}\n")));
+        .and_then(|()| fs::write(folder.join(BASE), format!("{base}\n")));
     if let Err(error) = written {
-        let _ = fs::remove_file(folder.join(BASE));
-        let _ = fs::remove_dir(&folder);
-        return Err(vec![Problem::at(
-            "unwritable",
-            &path,
-            format!("the folder of the unit cannot be made: {error}"),
-        )]);
+        let left = left_after_removing(&folder);
+        let message = if left.is_empty() {
+            format!("the folder of the unit cannot be made: {error}")
+        } else {
+            format!(
+                "the folder of the unit cannot be made ({error}), and these could not be removed: {}",
+                left.join("; ")
+            )
+        };
+        return Err(vec![Problem::at("unwritable", &path, message)]);
     }
 
     Ok(Started {

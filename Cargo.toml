@@ -14,4 +14,5 @@ publish = false
 apply-core = { path = "apply-core" }
 
 [dev-dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"

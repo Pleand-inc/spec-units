@@ -100,6 +100,7 @@ fn head(command: &'static str, ok: bool) -> Vec<(&'static str, Json)> {
     ]
 }
 
+#[must_use]
 pub fn of_start(outcome: &Result<Started, Vec<Problem>>) -> Json {
     let mut fields = head("start", outcome.is_ok());
     match outcome {
@@ -157,6 +158,7 @@ pub fn of_check(outcome: &Result<Report, Vec<Problem>>) -> Json {
     }
 }
 
+#[must_use]
 pub fn of_apply(outcome: &Result<Applied, Vec<Problem>>) -> Json {
     let mut fields = head("apply", outcome.is_ok());
     match outcome {
@@ -199,6 +201,7 @@ fn listed(items: &[&str]) -> String {
     }
 }
 
+#[must_use]
 pub fn lines_of_start(started: &Started) -> Vec<String> {
     vec![
         format!(
@@ -209,6 +212,7 @@ pub fn lines_of_start(started: &Started) -> Vec<String> {
     ]
 }
 
+#[must_use]
 pub fn lines_of_check(report: &Report) -> Vec<String> {
     let mut lines = Vec::new();
     for unit in &report.units {
@@ -242,6 +246,7 @@ fn counted(count: usize, thing: &str) -> String {
     }
 }
 
+#[must_use]
 pub fn lines_of_apply(applied: &Applied) -> Vec<String> {
     let mut lines = Vec::new();
     for change in &applied.specs {

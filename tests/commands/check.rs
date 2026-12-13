@@ -1,6 +1,4 @@
-mod common;
-
-use common::{Repo, GREETING};
+use crate::common::{Repo, GREETING};
 
 #[test]
 fn check_passes_a_unit_that_holds_its_files() {
@@ -8,7 +6,11 @@ fn check_passes_a_unit_that_holds_its_files() {
     let ran = repo.run(&["check"]);
     assert_eq!(ran.code, 0, "{}", ran.err);
     assert_eq!(ran.err, "");
-    assert!(ran.out.contains("the unit polite holds its files"), "{}", ran.out);
+    assert!(
+        ran.out.contains("the unit polite holds its files"),
+        "{}",
+        ran.out
+    );
     assert!(
         ran.out.contains("read 1 spec and 1 open unit: no problem"),
         "{}",
@@ -58,20 +60,24 @@ fn check_fails_a_unit_that_holds_steps_to_tick() {
     repo.write("units/open/polite/tasks.md", "# Tasks\n");
     let ran = repo.run(&["check"]);
     assert_eq!(ran.code, 1);
-    assert!(ran.err.contains("units/open/polite/tasks.md"), "{}", ran.err);
+    assert!(
+        ran.err.contains("units/open/polite/tasks.md"),
+        "{}",
+        ran.err
+    );
     repo.remove("units/open/polite/tasks.md");
 
     repo.write(
         "units/open/polite/design.md",
         "# Design\n\n- [ ] write the scenario\n- [x] read the spec\n",
     );
-    let (code, value) = repo.json(&["check"]);
+    let (code, printed) = repo.json(&["check"]);
     assert_eq!(code, 1);
-    let problem = &value["problems"][0];
-    assert_eq!(problem["kind"], "holds-tasks");
-    assert_eq!(problem["path"], "units/open/polite/design.md");
-    assert_eq!(problem["line"], 3);
-    assert_eq!(value["problems"].as_array().unwrap().len(), 1);
+    let problem = &printed.problems[0];
+    assert_eq!(problem.kind, "holds-tasks");
+    assert_eq!(problem.path, "units/open/polite/design.md");
+    assert_eq!(problem.line, Some(3));
+    assert_eq!(printed.problems.len(), 1);
 
     repo.write("units/open/polite/design.md", "# Design\n");
     repo.write("units/open/polite/notes/later.md", "1. [X] done\n");
@@ -88,14 +94,17 @@ fn check_fails_a_delta_that_names_a_requirement_the_main_spec_lacks() {
                 "## {section} Requirements\n\n### Requirement: The tool greets nobody\n\nIt does.\n\n#### Scenario: Nobody is there\n\n- **WHEN** nobody is there\n- **THEN** the tool prints nothing\n"
             ),
         );
-        let (code, value) = repo.json(&["check"]);
+        let (code, printed) = repo.json(&["check"]);
         assert_eq!(code, 1);
-        let problem = &value["problems"][0];
-        assert_eq!(problem["kind"], "requirement-missing", "{section}");
-        assert_eq!(problem["requirement"], "The tool greets nobody");
-        assert_eq!(problem["spec"], "greeting");
-        assert_eq!(problem["unit"], "polite");
-        assert_eq!(problem["line"], 3);
+        let problem = &printed.problems[0];
+        assert_eq!(problem.kind, "requirement-missing", "{section}");
+        assert_eq!(
+            problem.requirement.as_deref(),
+            Some("The tool greets nobody")
+        );
+        assert_eq!(problem.spec.as_deref(), Some("greeting"));
+        assert_eq!(problem.unit.as_deref(), Some("polite"));
+        assert_eq!(problem.line, Some(3));
     }
     let repo = Repo::with_a_unit("check-missing-rename");
     repo.write(
@@ -197,10 +206,10 @@ fn check_reads_no_filed_unit() {
         "units/filed/2026-01-02-older/specs/greeting/spec.md",
         "## CHANGED Requirements\n",
     );
-    let (code, value) = repo.json(&["check"]);
+    let (code, printed) = repo.json(&["check"]);
     assert_eq!(code, 0);
-    assert_eq!(value["ok"], true);
-    assert_eq!(value["units"].as_array().unwrap().len(), 1);
+    assert!(printed.ok);
+    assert_eq!(printed.units.len(), 1);
 }
 
 #[test]
@@ -218,4 +227,16 @@ fn check_takes_no_name() {
     assert_eq!(repo.run(&["check", "polite"]).code, 2);
     assert_eq!(repo.run(&["verify"]).code, 2);
     assert_eq!(repo.run(&[]).code, 2);
+}
+
+#[test]
+fn check_names_an_option_that_it_does_not_know() {
+    let repo = Repo::with_a_unit("check-option");
+    let ran = repo.run(&["check", "--loud"]);
+    assert_eq!(ran.code, 2);
+    assert!(
+        ran.err.contains("the option --loud is not known"),
+        "{}",
+        ran.err
+    );
 }

@@ -1,6 +1,6 @@
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::plan::applied;
 use crate::text::{delta_of, spec_of, Delta, Spec};
@@ -26,6 +26,7 @@ pub struct Problem {
 }
 
 impl Problem {
+    #[must_use]
     pub fn at(kind: &'static str, path: &str, message: String) -> Problem {
         Problem {
             kind,
@@ -38,26 +39,31 @@ impl Problem {
         }
     }
 
+    #[must_use]
     pub fn of_unit(mut self, unit: &str) -> Problem {
         self.unit = Some(unit.to_string());
         self
     }
 
+    #[must_use]
     pub fn of_spec(mut self, spec: &str) -> Problem {
         self.spec = Some(spec.to_string());
         self
     }
 
+    #[must_use]
     pub fn of_requirement(mut self, requirement: Option<&str>) -> Problem {
         self.requirement = requirement.map(str::to_string);
         self
     }
 
+    #[must_use]
     pub fn on_line(mut self, line: Option<usize>) -> Problem {
         self.line = line;
         self
     }
 
+    #[must_use]
     pub fn printed(&self) -> String {
         match self.line {
             Some(line) => format!("{}:{}: {}", self.path, line, self.message),
@@ -127,6 +133,7 @@ fn files_under(folder: &Path, prefix: &str, found: &mut Vec<String>) -> io::Resu
     Ok(())
 }
 
+#[must_use]
 pub fn is_a_box_to_tick(line: &str) -> bool {
     let line = line.trim_start();
     let after_digits = line.trim_start_matches(|character: char| character.is_ascii_digit());
@@ -148,6 +155,7 @@ pub fn is_a_box_to_tick(line: &str) -> bool {
         .any(|mark| rest.starts_with(mark))
 }
 
+#[must_use]
 pub fn base_of(text: &str) -> Option<String> {
     let commit = text.trim();
     let fits = (commit.len() == 40 || commit.len() == 64)
@@ -184,7 +192,10 @@ fn read_specs(root: &Path, problems: &mut Vec<Problem>) -> io::Result<Vec<SpecRe
                     Problem::at(
                         "requirement-twice",
                         &path,
-                        format!("the spec holds the requirement \"{}\" twice", requirement.name),
+                        format!(
+                            "the spec holds the requirement \"{}\" twice",
+                            requirement.name
+                        ),
                     )
                     .of_spec(&name)
                     .of_requirement(Some(&requirement.name))
@@ -230,92 +241,127 @@ fn read_specs(root: &Path, problems: &mut Vec<Problem>) -> io::Result<Vec<SpecRe
     Ok(specs)
 }
 
-fn read_unit(
-    root: &Path,
-    name: &str,
-    specs: &[SpecRead],
-    problems: &mut Vec<Problem>,
-) -> io::Result<UnitRead> {
-    let path = format!("{OPEN}/{name}");
-    let folder = root.join(&path);
-    let mut lacks = Vec::new();
-    let mut documents = Vec::new();
-    for (file, kind, what) in [
-        (PROPOSAL, "lacks-proposal", "a proposal"),
-        (DESIGN, "lacks-design", "a design"),
-    ] {
-        if !folder.join(file).is_file() {
-            lacks.push(what);
-            problems.push(
-                Problem::at(kind, &path, format!("the unit {name} lacks {file}")).of_unit(name),
-            );
-            documents.push(None);
-            continue;
+#[derive(Clone, Copy)]
+enum Document {
+    Proposal,
+    Design,
+}
+
+impl Document {
+    fn file(self) -> &'static str {
+        match self {
+            Self::Proposal => PROPOSAL,
+            Self::Design => DESIGN,
         }
-        let text = fs::read_to_string(folder.join(file)).ok();
+    }
+
+    fn kind_of_its_lack(self) -> &'static str {
+        match self {
+            Self::Proposal => "lacks-proposal",
+            Self::Design => "lacks-design",
+        }
+    }
+
+    fn with_its_article(self) -> &'static str {
+        match self {
+            Self::Proposal => "a proposal",
+            Self::Design => "a design",
+        }
+    }
+}
+
+struct UnitBeingRead {
+    name: String,
+    path: String,
+    folder: PathBuf,
+    lacks: Vec<&'static str>,
+    problems: Vec<Problem>,
+}
+
+impl UnitBeingRead {
+    fn document(&mut self, document: Document) -> Option<String> {
+        let file = document.file();
+        let name = &self.name;
+        if !self.folder.join(file).is_file() {
+            self.lacks.push(document.with_its_article());
+            self.problems.push(
+                Problem::at(
+                    document.kind_of_its_lack(),
+                    &self.path,
+                    format!("the unit {name} lacks {file}"),
+                )
+                .of_unit(name),
+            );
+            return None;
+        }
+        let text = fs::read_to_string(self.folder.join(file)).ok();
         if text.is_none() {
-            problems.push(
+            self.problems.push(
                 Problem::at(
                     "document-unreadable",
-                    &format!("{path}/{file}"),
+                    &format!("{}/{file}", self.path),
                     format!("{file} of the unit {name} cannot be read as text"),
                 )
                 .of_unit(name),
             );
         }
-        documents.push(text);
-    }
-    let design = documents.pop().flatten();
-    let proposal = documents.pop().flatten();
-
-    let base = fs::read_to_string(folder.join(BASE))
-        .ok()
-        .and_then(|text| base_of(&text));
-    if base.is_none() {
-        problems.push(
-            Problem::at(
-                "lacks-base",
-                &format!("{path}/{BASE}"),
-                format!("the unit {name} holds no commit that it began at"),
-            )
-            .of_unit(name),
-        );
+        text
     }
 
-    let mut files = Vec::new();
-    files_under(&folder, "", &mut files)?;
-    for file in &files {
-        let file_path = format!("{path}/{file}");
-        let is_tasks = file == TASKS || file.ends_with(&format!("/{TASKS}"));
-        let line = fs::read_to_string(root.join(&file_path))
+    fn base(&mut self) -> Option<String> {
+        let base = fs::read_to_string(self.folder.join(BASE))
             .ok()
-            .and_then(|text| text.lines().position(is_a_box_to_tick));
-        if is_tasks || line.is_some() {
-            problems.push(
+            .and_then(|text| base_of(&text));
+        if base.is_none() {
+            let name = &self.name;
+            self.problems.push(
                 Problem::at(
-                    "holds-tasks",
-                    &file_path,
-                    format!("the unit {name} holds a list of steps to tick"),
+                    "lacks-base",
+                    &format!("{}/{BASE}", self.path),
+                    format!("the unit {name} holds no commit that it began at"),
                 )
-                .of_unit(name)
-                .on_line(line.map(|index| index + 1)),
+                .of_unit(name),
             );
         }
+        base
     }
 
-    let mut deltas = Vec::new();
-    for capability in folders_in(&folder.join(SPECS))? {
-        let delta_path = format!("{path}/{SPECS}/{capability}/{SPEC_FILE}");
-        let file = root.join(&delta_path);
+    fn look_for_steps_to_tick(&mut self) -> io::Result<()> {
+        let mut files = Vec::new();
+        files_under(&self.folder, "", &mut files)?;
+        for file in &files {
+            let is_tasks = file == TASKS || file.ends_with(&format!("/{TASKS}"));
+            let line = fs::read_to_string(self.folder.join(file))
+                .ok()
+                .and_then(|text| text.lines().position(is_a_box_to_tick));
+            if is_tasks || line.is_some() {
+                let name = &self.name;
+                self.problems.push(
+                    Problem::at(
+                        "holds-tasks",
+                        &format!("{}/{file}", self.path),
+                        format!("the unit {name} holds a list of steps to tick"),
+                    )
+                    .of_unit(name)
+                    .on_line(line.map(|index| index + 1)),
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn delta(&mut self, capability: String, specs: &[SpecRead]) -> io::Result<Option<DeltaRead>> {
+        let path = format!("{}/{SPECS}/{capability}/{SPEC_FILE}", self.path);
+        let file = self.folder.join(SPECS).join(&capability).join(SPEC_FILE);
         if !file.is_file() {
-            continue;
+            return Ok(None);
         }
         let (delta, faults) = delta_of(&fs::read_to_string(&file)?);
         let readable = faults.is_empty();
         for fault in faults {
-            problems.push(
-                Problem::at("delta-unreadable", &delta_path, fault.message)
-                    .of_unit(name)
+            self.problems.push(
+                Problem::at("delta-unreadable", &path, fault.message)
+                    .of_unit(&self.name)
                     .of_spec(&capability)
                     .on_line(Some(fault.line)),
             );
@@ -327,42 +373,67 @@ fn read_unit(
                 .map(|spec| &spec.spec);
             let (_, findings) = applied(&capability, main, &delta);
             for finding in findings {
-                problems.push(
-                    Problem::at(finding.kind, &delta_path, finding.message)
-                        .of_unit(name)
+                self.problems.push(
+                    Problem::at(finding.kind, &path, finding.message)
+                        .of_unit(&self.name)
                         .of_spec(&capability)
                         .of_requirement(finding.requirement.as_deref())
                         .on_line(finding.line),
                 );
             }
         }
-        deltas.push(DeltaRead {
+        Ok(Some(DeltaRead {
             spec: capability,
-            path: delta_path,
+            path,
             delta,
-        });
-    }
-    if deltas.is_empty() {
-        lacks.push("a spec delta");
-        problems.push(
-            Problem::at(
-                "lacks-delta",
-                &path,
-                format!("the unit {name} lacks a spec delta"),
-            )
-            .of_unit(name),
-        );
+        }))
     }
 
-    Ok(UnitRead {
+    fn deltas(&mut self, specs: &[SpecRead]) -> io::Result<Vec<DeltaRead>> {
+        let mut deltas = Vec::new();
+        for capability in folders_in(&self.folder.join(SPECS))? {
+            deltas.extend(self.delta(capability, specs)?);
+        }
+        if deltas.is_empty() {
+            let name = &self.name;
+            self.lacks.push("a spec delta");
+            self.problems.push(
+                Problem::at(
+                    "lacks-delta",
+                    &self.path,
+                    format!("the unit {name} lacks a spec delta"),
+                )
+                .of_unit(name),
+            );
+        }
+        Ok(deltas)
+    }
+}
+
+fn read_unit(root: &Path, name: &str, specs: &[SpecRead]) -> io::Result<(UnitRead, Vec<Problem>)> {
+    let path = format!("{OPEN}/{name}");
+    let mut unit = UnitBeingRead {
         name: name.to_string(),
+        folder: root.join(&path),
         path,
+        lacks: Vec::new(),
+        problems: Vec::new(),
+    };
+    let proposal = unit.document(Document::Proposal);
+    let design = unit.document(Document::Design);
+    let base = unit.base();
+    unit.look_for_steps_to_tick()?;
+    let deltas = unit.deltas(specs)?;
+    let read = UnitRead {
+        name: unit.name,
+        path: unit.path,
         base,
-        lacks,
+        lacks: unit.lacks,
         proposal,
         design,
         deltas,
-    })
+    };
+    Ok((read, unit.problems))
 }
 
 pub fn check(root: &Path) -> io::Result<Report> {
@@ -370,7 +441,9 @@ pub fn check(root: &Path) -> io::Result<Report> {
     let specs = read_specs(root, &mut problems)?;
     let mut units = Vec::new();
     for name in folders_in(&root.join(OPEN))? {
-        units.push(read_unit(root, &name, &specs, &mut problems)?);
+        let (unit, found) = read_unit(root, &name, &specs)?;
+        units.push(unit);
+        problems.extend(found);
     }
     Ok(Report {
         specs,

@@ -30,8 +30,7 @@ fn main() {
     let top = git(&folder, &["rev-parse", "--show-toplevel"]);
     let own = top
         .as_deref()
-        .map(|top| Path::new(top) == Path::new(&folder))
-        .unwrap_or(false);
+        .is_some_and(|top| Path::new(top) == Path::new(&folder));
     if own {
         if let Some(git_dir) = git(&folder, &["rev-parse", "--absolute-git-dir"]) {
             println!("cargo:rerun-if-changed={git_dir}/HEAD");
@@ -43,7 +42,10 @@ fn main() {
         .filter(|commit| !commit.trim().is_empty())
         .or_else(|| {
             if own {
-                git(&folder, &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
+                git(
+                    &folder,
+                    &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+                )
             } else {
                 None
             }

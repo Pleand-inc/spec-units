@@ -11,6 +11,8 @@ open Trusted.MirAst Trusted.MirSemantics
 def word (value : BitVec 64) : Val :=
   .scalar ⟨.isize, false, BitVec.ofNat 128 value.toNat⟩
 
+def modifiedRule : String := "rust-path-v1::is_modified"
+
 def modifyRule : String := "rust-path-v1::body_after_modify"
 
 def removeRule : String := "rust-path-v1::stays_after_remove"
@@ -28,15 +30,21 @@ noncomputable def Returns (program : Program) (rule : String) (args : List Val)
     Behavior (entryProgForBody program defId) { args := args }
       (TerminalOut.returned ⟨result, ⟨[]⟩⟩)
 
-noncomputable def modifyGivesTheNamedItsNewBody (program : Program) : Prop :=
-  ∀ name body newBody : BitVec 64,
-    Returns program modifyRule
-      [word name, word body, word name, word newBody] (word newBody)
+noncomputable def theNamedIsTheModified (program : Program) : Prop :=
+  ∀ name : BitVec 64,
+    Returns program modifiedRule [word name, word name] (.bool true)
+
+noncomputable def noOtherIsTheModified (program : Program) : Prop :=
+  ∀ name modified : BitVec 64, name ≠ modified →
+    Returns program modifiedRule [word name, word modified] (.bool false)
+
+noncomputable def modifyGivesTheModifiedItsNewBody (program : Program) : Prop :=
+  ∀ body newBody : BitVec 64,
+    Returns program modifyRule [.bool true, word body, word newBody] (word newBody)
 
 noncomputable def modifyKeepsTheBodyOfEveryOther (program : Program) : Prop :=
-  ∀ name body modified newBody : BitVec 64, name ≠ modified →
-    Returns program modifyRule
-      [word name, word body, word modified, word newBody] (word body)
+  ∀ body newBody : BitVec 64,
+    Returns program modifyRule [.bool false, word body, word newBody] (word body)
 
 noncomputable def removeTakesOutTheNamed (program : Program) : Prop :=
   ∀ name : BitVec 64,
@@ -55,7 +63,9 @@ noncomputable def renameKeepsTheNameOfEveryOther (program : Program) : Prop :=
     Returns program renameRule [word name, word source, word target] (word name)
 
 noncomputable def rules (program : Program) : Prop :=
-  modifyGivesTheNamedItsNewBody program ∧
+  theNamedIsTheModified program ∧
+  noOtherIsTheModified program ∧
+  modifyGivesTheModifiedItsNewBody program ∧
   modifyKeepsTheBodyOfEveryOther program ∧
   removeTakesOutTheNamed program ∧
   removeKeepsEveryOther program ∧

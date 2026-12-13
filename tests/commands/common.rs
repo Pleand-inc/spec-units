@@ -1,12 +1,12 @@
-#![allow(dead_code)]
+#![cfg(test)]
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
-static COUNT: AtomicUsize = AtomicUsize::new(0);
+use serde::Deserialize;
 
 pub const GREETING: &str = "# greeting
 
@@ -164,14 +164,53 @@ pub struct Ran {
     pub err: String,
 }
 
+#[derive(Debug, Deserialize, PartialEq)]
+pub struct ProblemPrinted {
+    pub kind: String,
+    pub path: String,
+    pub line: Option<usize>,
+    pub unit: Option<String>,
+    pub spec: Option<String>,
+    pub requirement: Option<String>,
+    pub message: String,
+}
+
+#[derive(Deserialize)]
+pub struct UnitPrinted {
+    pub name: String,
+    pub lacks: Vec<String>,
+    pub proposal: Option<String>,
+    pub design: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct Printed {
+    pub version: usize,
+    pub command: String,
+    pub ok: bool,
+    pub filed: Option<String>,
+    #[serde(default)]
+    pub units: Vec<UnitPrinted>,
+    pub problems: Vec<ProblemPrinted>,
+}
+
 pub struct Repo {
     pub root: PathBuf,
 }
 
 impl Drop for Repo {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        if let Err(error) = fs::remove_dir_all(&self.root) {
+            eprintln!("{} was not removed: {error}", self.root.display());
+        }
     }
+}
+
+pub fn make_empty(folder: &Path) {
+    if folder.exists() {
+        fs::remove_dir_all(folder).unwrap();
+    }
+    fs::create_dir_all(folder).unwrap();
 }
 
 fn files_under(folder: &Path, prefix: &str, found: &mut BTreeMap<String, Vec<u8>>) {
@@ -179,7 +218,7 @@ fn files_under(folder: &Path, prefix: &str, found: &mut BTreeMap<String, Vec<u8>
         .unwrap()
         .map(|entry| entry.unwrap())
         .collect();
-    entries.sort_by_key(|entry| entry.file_name());
+    entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
         let name = entry.file_name().to_string_lossy().into_owned();
         if prefix.is_empty() && name == ".git" {
@@ -197,13 +236,15 @@ fn files_under(folder: &Path, prefix: &str, found: &mut BTreeMap<String, Vec<u8>
 
 impl Repo {
     pub fn bare(label: &str) -> Repo {
-        let number = COUNT.fetch_add(1, Ordering::SeqCst);
+        let thread: String = format!("{:?}", thread::current().id())
+            .chars()
+            .filter(char::is_ascii_digit)
+            .collect();
         let root = std::env::temp_dir().join(format!(
-            "spec-units-test-{}-{label}-{number}",
+            "spec-units-test-{}-{thread}-{label}",
             std::process::id()
         ));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
+        make_empty(&root);
         Repo { root }
     }
 
@@ -219,8 +260,14 @@ impl Repo {
         let repo = Repo::on_branch(label, "feat/polite");
         let ran = repo.run(&["start", "polite"]);
         assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
-        repo.write("units/open/polite/proposal.md", "# Polite\n\nGreet with a title.\n");
-        repo.write("units/open/polite/design.md", "# Design\n\nOne more scenario.\n");
+        repo.write(
+            "units/open/polite/proposal.md",
+            "# Polite\n\nGreet with a title.\n",
+        );
+        repo.write(
+            "units/open/polite/design.md",
+            "# Design\n\nOne more scenario.\n",
+        );
         repo.write("units/open/polite/specs/greeting/spec.md", GREETING_DELTA);
         repo.write("units/open/polite/specs/farewell/spec.md", FAREWELL_DELTA);
         repo
@@ -300,24 +347,26 @@ impl Repo {
         }
     }
 
-    pub fn json(&self, arguments: &[&str]) -> (i32, serde_json::Value) {
+    pub fn line_of_json(&self, arguments: &[&str]) -> (i32, String) {
         let mut all = arguments.to_vec();
         all.push("--json");
         let ran = self.run(&all);
         assert_eq!(ran.out.lines().count(), 1, "{}", ran.out);
         assert_eq!(ran.err, "");
-        let value: serde_json::Value = serde_json::from_str(&ran.out).unwrap();
-        assert!(value.is_object());
-        (ran.code, value)
+        (ran.code, ran.out)
+    }
+
+    pub fn json(&self, arguments: &[&str]) -> (i32, Printed) {
+        let (code, line) = self.line_of_json(arguments);
+        (code, serde_json::from_str(&line).unwrap())
     }
 
     pub fn kinds(&self, arguments: &[&str]) -> Vec<String> {
-        let (_, value) = self.json(arguments);
-        value["problems"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|problem| problem["kind"].as_str().unwrap().to_string())
+        let (_, printed) = self.json(arguments);
+        printed
+            .problems
+            .into_iter()
+            .map(|problem| problem.kind)
             .collect()
     }
 }
