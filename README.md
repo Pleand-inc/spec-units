@@ -92,7 +92,7 @@ A test replays traces of the model `models/unit-life.qnt` against the binary, an
 
 A test runs the runs of the model: the model as built refuses each step that breaks a rule, and each of the four changed models reaches a state that breaks the invariant. Another searches every state of the model with `quint verify` and TLC: the model as built has to pass, and each changed model has to give a counterexample. `quint` fetches the checker the first time, and the search covers the model, with its two names of units and its four branches, not the binary.
 
-A test runs `cargo anneal verify` on `apply-core`, and nine changed cores each have to fail it. Run `cargo anneal setup` once before the tests: it fetches the toolchain of anneal, and the tests of the proof fail without it. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
+A test runs `cargo anneal verify` on `apply-core`, and nine changed cores each have to fail it. Run `cargo anneal setup` once before the tests: it fetches the toolchain of anneal, and the tests of the proof fail without it. The toolchain is built for x86-64 Linux with glibc alone. On another computer `cargo anneal setup` fetches nothing and the tests that run `cargo anneal verify` fail; the check of a pull request runs them. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
 
 ## Linting
 
