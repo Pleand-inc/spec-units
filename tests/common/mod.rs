@@ -219,8 +219,14 @@ impl Repo {
         let repo = Repo::on_branch(label, "feat/polite");
         let ran = repo.run(&["start", "polite"]);
         assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
-        repo.write("units/open/polite/proposal.md", "# Polite\n\nGreet with a title.\n");
-        repo.write("units/open/polite/design.md", "# Design\n\nOne more scenario.\n");
+        repo.write(
+            "units/open/polite/proposal.md",
+            "# Polite\n\nGreet with a title.\n",
+        );
+        repo.write(
+            "units/open/polite/design.md",
+            "# Design\n\nOne more scenario.\n",
+        );
         repo.write("units/open/polite/specs/greeting/spec.md", GREETING_DELTA);
         repo.write("units/open/polite/specs/farewell/spec.md", FAREWELL_DELTA);
         repo

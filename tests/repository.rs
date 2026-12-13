@@ -89,12 +89,21 @@ fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
 fn the_source_holds_no_comment() {
     let root = Path::new(ROOT);
     let mut files = vec![root.join("build.rs")];
-    for folder in ["src", "tests", "models", "apply-core/src", "apply-core/proof"] {
+    for folder in [
+        "src",
+        "tests",
+        "models",
+        "apply-core/src",
+        "apply-core/proof",
+    ] {
         files_in(&root.join(folder), &mut files);
     }
     let mut read = 0;
     for file in files {
-        let kind = file.extension().and_then(|kind| kind.to_str()).unwrap_or("");
+        let kind = file
+            .extension()
+            .and_then(|kind| kind.to_str())
+            .unwrap_or("");
         let openers: &[&str] = match kind {
             "rs" | "qnt" => &["//", "/*"],
             "lean" => &["--", "/-"],
@@ -138,7 +147,10 @@ fn the_binary_depends_on_the_core_alone() {
     let manifest = fs::read_to_string(Path::new(ROOT).join("Cargo.toml")).unwrap();
     let (_, rest) = manifest.split_once("[dependencies]").unwrap();
     let section = rest.split("\n[").next().unwrap();
-    let named: Vec<&str> = section.lines().filter(|line| !line.trim().is_empty()).collect();
+    let named: Vec<&str> = section
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
     assert_eq!(named, ["apply-core = { path = \"apply-core\" }"]);
 }
 

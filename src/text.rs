@@ -80,7 +80,10 @@ fn lines_of(text: &str) -> Vec<Line<'_>> {
 }
 
 fn heading_of(line: &str) -> Option<(usize, &str)> {
-    let level = line.chars().take_while(|character| *character == '#').count();
+    let level = line
+        .chars()
+        .take_while(|character| *character == '#')
+        .count();
     if level == 0 || level > 6 {
         return None;
     }
@@ -429,7 +432,10 @@ fn renames_of(lines: &[Line<'_>], faults: &mut Vec<Fault>) -> Vec<Rename> {
 
 fn renamed_name(line: &str, label: &str) -> Option<String> {
     let rest = line.strip_prefix(label)?.trim();
-    let rest = match rest.strip_prefix('`').and_then(|rest| rest.strip_suffix('`')) {
+    let rest = match rest
+        .strip_prefix('`')
+        .and_then(|rest| rest.strip_suffix('`'))
+    {
         Some(inner) if inner.trim_start().starts_with('#') => inner,
         _ => rest,
     };
@@ -510,7 +516,8 @@ mod tests {
 
     #[test]
     fn text_before_the_first_requirement_is_a_fault() {
-        let text = "# w\n\n## Purpose\n\nP.\n\n## Requirements\n\nLoose text.\n\n### Requirement: One\n";
+        let text =
+            "# w\n\n## Purpose\n\nP.\n\n## Requirements\n\nLoose text.\n\n### Requirement: One\n";
         let (_, faults) = spec_of(text);
         assert_eq!(faults.len(), 1);
         assert_eq!(faults[0].line, 9);
@@ -571,7 +578,9 @@ mod tests {
 
     #[test]
     fn a_rename_without_its_pair_has_a_fault() {
-        let (_, faults) = delta_of("## RENAMED Requirements\n\n- FROM: A\n- FROM: B\n- TO: C\n- TO: D\nloose\n- FROM: E\n");
+        let (_, faults) = delta_of(
+            "## RENAMED Requirements\n\n- FROM: A\n- FROM: B\n- TO: C\n- TO: D\nloose\n- FROM: E\n",
+        );
         let messages: Vec<&str> = faults.iter().map(|fault| fault.message.as_str()).collect();
         assert_eq!(
             messages,

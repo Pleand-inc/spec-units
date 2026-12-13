@@ -197,7 +197,12 @@ pub fn apply(
             .renamed
             .iter()
             .map(|rename| &rename.from)
-            .chain(read.delta.removed.iter().map(|requirement| &requirement.name))
+            .chain(
+                read.delta
+                    .removed
+                    .iter()
+                    .map(|requirement| &requirement.name),
+            )
             .chain(
                 read.delta
                     .modified

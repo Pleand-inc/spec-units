@@ -184,7 +184,10 @@ fn read_specs(root: &Path, problems: &mut Vec<Problem>) -> io::Result<Vec<SpecRe
                     Problem::at(
                         "requirement-twice",
                         &path,
-                        format!("the spec holds the requirement \"{}\" twice", requirement.name),
+                        format!(
+                            "the spec holds the requirement \"{}\" twice",
+                            requirement.name
+                        ),
                     )
                     .of_spec(&name)
                     .of_requirement(Some(&requirement.name))
