@@ -1,0 +1,30 @@
+[
+  {
+    "requirement": "The skill gives twelve steps in four stages",
+    "scenario": "The steps are counted",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_gives_twelve_steps_in_four_stages"
+  },
+  {
+    "requirement": "The skill is written in plain wording",
+    "scenario": "The words of the skill are read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_shouts_no_word"
+  },
+  {
+    "requirement": "The skill names start as the only way to make a unit",
+    "scenario": "The skill is searched for another way",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_names_start_as_the_only_way_to_make_the_folder"
+  },
+  {
+    "requirement": "The skill places the apply at the end of the branch",
+    "scenario": "The skill is read for the place of apply",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_places_the_apply_at_the_end_of_the_branch"
+  }
+]

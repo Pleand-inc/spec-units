@@ -1,0 +1,154 @@
+[
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "The core is verified",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "the_rules_of_the_core_are_proven"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A modify changes another requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_modify_changes_another_body_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A modify leaves the text of the named requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_modify_leaves_the_body_of_the_named_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "No requirement is the one that a modify names",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_in_which_no_requirement_is_the_one_that_a_modify_names_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "Every requirement is the one that a modify names",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_in_which_every_requirement_is_the_one_that_a_modify_names_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A remove takes out another requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_remove_takes_out_another_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A remove keeps the named requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_remove_keeps_the_named_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A remove takes out every requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_remove_takes_out_every_requirement_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A rename changes another requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_rename_changes_another_name_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "A rename leaves the name of the named requirement",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "a_core_whose_rename_leaves_the_name_of_the_named_fails_the_proof"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "The arguments of the proven functions",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "each_proven_function_takes_three_arguments_or_fewer"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "The rule of modify is given an answer",
+    "kind": "test",
+    "path": "apply-core/src/lib.rs",
+    "name": "the_rule_of_modify_gives_the_new_body_for_true_and_the_body_for_false"
+  },
+  {
+    "requirement": "The rules for one requirement are proven",
+    "scenario": "The proof is searched for sorry",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "the_proof_holds_no_sorry"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "A requirement is added",
+    "kind": "test",
+    "path": "apply-core/src/lib.rs",
+    "name": "adding_keeps_every_entry_and_puts_the_new_one_last"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "A requirement is renamed in a list",
+    "kind": "test",
+    "path": "apply-core/src/lib.rs",
+    "name": "renaming_changes_the_name_of_the_named_entry_and_nothing_else"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "A requirement is modified in a list",
+    "kind": "test",
+    "path": "apply-core/src/lib.rs",
+    "name": "modifying_changes_the_body_of_the_named_entry_alone"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "A requirement is removed from a list",
+    "kind": "test",
+    "path": "apply-core/src/lib.rs",
+    "name": "removing_takes_out_the_named_entry_alone_and_keeps_the_order"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "The list functions are read",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "the_list_functions_call_the_proven_rules"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "The functions that the proof reads",
+    "kind": "test",
+    "path": "tests/proof.rs",
+    "name": "the_request_names_the_four_proven_functions_alone"
+  },
+  {
+    "requirement": "The list functions call the proven rules and are tested",
+    "scenario": "The tests of the crate",
+    "kind": "none"
+  },
+  {
+    "requirement": "The readme says what is proven",
+    "scenario": "The readme is read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_states_what_is_proven_of_each_of_the_four_functions"
+  },
+  {
+    "requirement": "The readme says what is proven",
+    "scenario": "What the readme gives of the proof",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_says_what_is_proven"
+  }
+]
