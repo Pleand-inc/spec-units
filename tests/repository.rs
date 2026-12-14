@@ -482,10 +482,213 @@ fn the_workflow_names_each_action_by_the_hash_of_a_commit() {
 
 #[test]
 fn the_workflow_saves_no_cache_and_uploads_no_file() {
-    let words = words_of(&workflow());
-    for kept in ["cache", "upload", "artifact"] {
+    let text = workflow();
+    let words = words_of(&text);
+    for kept in ["upload", "artifact"] {
         assert!(!words.iter().any(|word| word == kept), "{kept}");
     }
+    for saving in ["actions/cache@", "actions/cache/save@"] {
+        assert!(!text.contains(saving), "{saving}");
+    }
+}
+
+fn tools_workflow() -> String {
+    fs::read_to_string(Path::new(ROOT).join(".github/workflows/keep-the-tools.yml")).unwrap()
+}
+
+fn step_of_the_action(text: &str, action: &str) -> Vec<String> {
+    text.split("\n      - ")
+        .find(|step| step.starts_with(&format!("uses: {action}@")))
+        .unwrap()
+        .lines()
+        .map(|line| line.trim().to_string())
+        .collect()
+}
+
+fn value_of(step: &[String], key: &str) -> String {
+    step.iter()
+        .find_map(|line| line.strip_prefix(&format!("{key}: ")))
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn the_run_restores_the_binary_that_the_workflow_of_the_tools_saves_and_reads_nothing_else() {
+    let text = workflow();
+    let restores: Vec<&str> = text
+        .lines()
+        .filter(|line| line.contains("actions/cache"))
+        .collect();
+    assert_eq!(restores.len(), 1, "{restores:?}");
+    assert!(!text.contains("download-artifact"));
+    let restore = step_of_the_action(&text, "actions/cache/restore");
+    let save = step_of_the_action(&tools_workflow(), "actions/cache/save");
+    assert_eq!(value_of(&restore, "path"), "~/.cargo/bin/cargo-anneal");
+    assert_eq!(value_of(&restore, "path"), value_of(&save, "path"));
+    assert_eq!(
+        value_of(&restore, "key"),
+        "cargo-anneal-${{ env.ANNEAL_RELEASE }}"
+    );
+    assert!(
+        line_of(&text, "actions/cache/restore@").unwrap()
+            < line_of(&text, "cargo install cargo-anneal").unwrap()
+    );
+}
+
+fn command_that_puts_anneal_on_the_runner() -> String {
+    let text = workflow();
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines
+        .iter()
+        .position(|line| line.contains("Put cargo-anneal and its toolchain on the runner"))
+        .unwrap();
+    lines[start + 2..]
+        .iter()
+        .take_while(|line| line.starts_with("          "))
+        .map(|line| line.trim_start())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn calls_of_cargo_with_a_binary_that_prints(release: &str) -> (bool, String) {
+    let folder = folder_of_a_cargo_that_prints(release);
+    let calls = folder.join("calls");
+    let cargo = folder.join("cargo");
+    fs::write(
+        &cargo,
+        format!(
+            "#!/bin/sh\necho \"$*\" >> {}\nif [ \"$1 $2\" = \"anneal --version\" ]; then echo \"cargo-anneal {release}\"; fi\n",
+            calls.display()
+        ),
+    )
+    .unwrap();
+    Command::new("chmod")
+        .arg("+x")
+        .arg(&cargo)
+        .status()
+        .unwrap();
+    let status = Command::new("bash")
+        .arg("-e")
+        .arg("-c")
+        .arg(command_that_puts_anneal_on_the_runner())
+        .env(
+            "PATH",
+            format!("{}:{}", folder.display(), std::env::var("PATH").unwrap()),
+        )
+        .env("ANNEAL_RELEASE", "0.2.0-alpha.18")
+        .status()
+        .unwrap();
+    let text = fs::read_to_string(&calls).unwrap();
+    fs::remove_dir_all(&folder).unwrap();
+    (status.success(), text)
+}
+
+fn folder_of_a_cargo_that_prints(release: &str) -> std::path::PathBuf {
+    let folder = std::env::temp_dir().join(format!(
+        "spec-units-anneal-{}-{release}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+#[test]
+fn a_binary_of_the_release_is_not_built_again() {
+    assert_eq!(
+        calls_of_cargo_with_a_binary_that_prints("0.2.0-alpha.18"),
+        (true, "anneal --version\nanneal setup\n".to_string())
+    );
+}
+
+#[test]
+fn a_binary_of_another_release_is_built_with_the_release_of_the_workflow() {
+    assert_eq!(
+        calls_of_cargo_with_a_binary_that_prints("0.2.0-alpha.17"),
+        (
+            true,
+            "anneal --version\ninstall cargo-anneal --version 0.2.0-alpha.18 --locked\nanneal setup\n"
+                .to_string()
+        )
+    );
+}
+
+#[test]
+fn the_workflow_of_the_tools_starts_on_a_push_to_develop_that_changes_a_workflow() {
+    let text = tools_workflow();
+    assert_eq!(
+        block_of(&text, "on:"),
+        [
+            "push:",
+            "branches:",
+            "- develop",
+            "paths:",
+            "- .github/workflows/check.yml",
+            "- .github/workflows/keep-the-tools.yml",
+        ]
+    );
+}
+
+#[test]
+fn the_workflow_of_the_tools_reads_the_release_from_the_workflow_of_pull_requests() {
+    let text = tools_workflow();
+    assert!(!text.contains("0.2.0"), "{text}");
+    assert!(text.contains("sed -n 's/^  ANNEAL_RELEASE: //p' .github/workflows/check.yml"));
+    assert!(text.contains(
+        "cargo install cargo-anneal --version \"${{ steps.release.outputs.anneal }}\" --locked"
+    ));
+    let save = step_of_the_action(&text, "actions/cache/save");
+    assert_eq!(
+        value_of(&save, "key"),
+        "cargo-anneal-${{ steps.release.outputs.anneal }}"
+    );
+}
+
+#[test]
+fn the_workflow_of_the_tools_runs_on_linux_on_x86_64_and_saves_in_its_last_step() {
+    let text = tools_workflow();
+    assert!(text.contains("\n    runs-on: ubuntu-24.04\n"));
+    let last = text.split("\n      - ").last().unwrap();
+    assert!(last.starts_with("uses: actions/cache/save@"), "{last}");
+}
+
+#[test]
+fn the_workflow_of_the_tools_reads_contents_alone_names_no_secret_and_names_actions_by_hash() {
+    let text = tools_workflow();
+    assert_eq!(block_of(&text, "permissions:"), ["contents: read"]);
+    assert!(!text.contains("secrets."));
+    let actions: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- uses: "))
+        .collect();
+    assert_eq!(actions.len(), 2);
+    for action in actions {
+        let (_, hash) = action.split_once('@').unwrap();
+        assert_eq!(hash.len(), 40, "{action}");
+        assert!(hash.chars().all(|character| character.is_ascii_hexdigit()));
+    }
+}
+
+const CHECK_OF_WORKFLOWS: &str =
+    "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04";
+
+#[test]
+fn one_step_runs_the_check_of_workflows_after_the_install_of_the_lint() {
+    let steps = steps_of_the_workflow();
+    let commands: Vec<&String> = steps
+        .iter()
+        .flatten()
+        .filter(|line| line.contains("check-workflows"))
+        .collect();
+    assert_eq!(commands, [CHECK_OF_WORKFLOWS]);
+    let (at, step) = step_that_runs(CHECK_OF_WORKFLOWS);
+    assert!(
+        !step
+            .iter()
+            .any(|line| line.contains("working-directory") || line.starts_with("if:")),
+        "{step:?}"
+    );
+    assert!(!step.iter().any(|line| line.contains("continue-on-error")));
+    assert!(at > step_that_runs(INSTALL_OF_THE_LINT).0);
 }
 
 fn steps_of_the_workflow() -> Vec<Vec<String>> {
