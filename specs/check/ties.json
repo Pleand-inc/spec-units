@@ -1,0 +1,72 @@
+[
+  {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "A unit is whole",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_a_unit_that_holds_its_files"
+  },
+  {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "No unit is open",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_a_repository_with_no_unit"
+  },
+  {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "Check leaves the files alone",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_a_unit_that_check_fails_and_prints_what_check_printed"
+  },
+  {
+    "requirement": "Check says what a unit lacks",
+    "scenario": "A unit holds only its base",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_unit_that_lacks_a_file"
+  },
+  {
+    "requirement": "A unit holds no list of steps to tick",
+    "scenario": "A unit holds tasks.md",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_unit_that_holds_steps_to_tick"
+  },
+  {
+    "requirement": "A unit holds no list of steps to tick",
+    "scenario": "A design holds a box to tick",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_unit_that_holds_steps_to_tick"
+  },
+  {
+    "requirement": "Check fits each delta to its main spec",
+    "scenario": "A delta modifies a requirement that is not there",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_delta_that_names_a_requirement_the_main_spec_lacks"
+  },
+  {
+    "requirement": "Check fits each delta to its main spec",
+    "scenario": "A delta adds a requirement that is there",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_delta_that_adds_a_requirement_the_main_spec_holds"
+  },
+  {
+    "requirement": "Check fits each delta to its main spec",
+    "scenario": "A delta is not a delta",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_delta_it_cannot_read"
+  },
+  {
+    "requirement": "Check takes no name",
+    "scenario": "A name is given",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_takes_no_name"
+  }
+]
