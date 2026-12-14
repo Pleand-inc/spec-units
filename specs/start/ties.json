@@ -1,0 +1,42 @@
+[
+  {
+    "requirement": "Start makes the folder of a unit",
+    "scenario": "A unit is started on a work branch",
+    "kind": "test",
+    "path": "tests/commands/start.rs",
+    "name": "start_makes_the_folder_and_says_what_the_unit_lacks"
+  },
+  {
+    "requirement": "Start refuses a name in use and a name that fits no folder",
+    "scenario": "The name is in use",
+    "kind": "test",
+    "path": "tests/commands/start.rs",
+    "name": "start_refuses_a_name_whose_folder_exists"
+  },
+  {
+    "requirement": "Start refuses a name in use and a name that fits no folder",
+    "scenario": "The name holds a slash",
+    "kind": "test",
+    "path": "tests/commands/start.rs",
+    "name": "start_refuses_a_name_that_no_folder_can_carry"
+  },
+  {
+    "requirement": "A branch holds one open unit",
+    "scenario": "A second unit is started",
+    "kind": "test",
+    "path": "tests/commands/start.rs",
+    "name": "start_refuses_a_branch_that_holds_an_open_unit"
+  },
+  {
+    "requirement": "A unit starts on a work branch",
+    "scenario": "The branch is shared",
+    "kind": "test",
+    "path": "tests/commands/start.rs",
+    "name": "start_refuses_the_shared_branches"
+  },
+  {
+    "requirement": "A unit starts on a work branch",
+    "scenario": "No branch is checked out",
+    "kind": "none"
+  }
+]

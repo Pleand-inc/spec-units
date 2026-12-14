@@ -1,0 +1,42 @@
+[
+  {
+    "requirement": "Specs and units have fixed places",
+    "scenario": "A filed unit is not read",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_no_filed_unit"
+  },
+  {
+    "requirement": "A spec holds a purpose and requirements with scenarios",
+    "scenario": "A requirement has no scenario",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_main_spec_it_cannot_read"
+  },
+  {
+    "requirement": "A spec holds a purpose and requirements with scenarios",
+    "scenario": "A spec has no purpose",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_main_spec_it_cannot_read"
+  },
+  {
+    "requirement": "A delta names what it adds, modifies, removes and renames",
+    "scenario": "A delta makes a new spec",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_a_unit_that_holds_its_files"
+  },
+  {
+    "requirement": "A delta names what it adds, modifies, removes and renames",
+    "scenario": "A delta makes a new spec without a purpose",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_new_spec_that_has_no_purpose"
+  },
+  {
+    "requirement": "A spec that the tool reads is written back unchanged",
+    "scenario": "One requirement is added to a spec",
+    "kind": "none"
+  }
+]
