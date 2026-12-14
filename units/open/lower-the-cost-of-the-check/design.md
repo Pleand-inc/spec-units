@@ -72,6 +72,7 @@ The level is the code level of `disciplines/design/software-design.md` of Home: 
 On 2026-12-14, with the branch on `develop` 76e33f3:
 
 - `cargo test --test repository` passed 66 tests, among them the 8 that the unit adds. The two tests of the step that puts `cargo-anneal` on the runner run its command with a `cargo` of the test on the path, which prints `cargo-anneal <release>`: with the release of the workflow the command called `anneal --version` and `anneal setup`; with another release it also called `install cargo-anneal --version 0.2.0-alpha.18 --locked`.
+- A later run of the tests failed both of those tests: they ran at once and wrote their `cargo` into one folder, whose name held the id of the process and a time that both read alike. The folder holds the release in its name now, and five runs of `cargo test --test repository` passed 66 tests each.
 - `node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml` ended with 0, after a helper of the tests that asserted outside a test was changed to return the status. `cargo fmt --all --check` ended with 0.
 - `node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04` first named `.github/workflows/keep-the-tools.yml: not a workflow that the check can read`: a plain line of YAML held `: `. The line is a block now, and the check ends with 0.
 - `check-scenario-ties.ts` of Home, with `--unit lower-the-cost-of-the-check`, ended with 0. The 7 ties of the removed requirement name the new requirement, with their tests, and 11 ties were written for the new scenarios.
