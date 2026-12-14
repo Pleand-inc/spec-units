@@ -551,7 +551,7 @@ fn command_that_puts_anneal_on_the_runner() -> String {
 }
 
 fn calls_of_cargo_with_a_binary_that_prints(release: &str) -> (bool, String) {
-    let folder = tempfile_folder();
+    let folder = folder_of_a_cargo_that_prints(release);
     let calls = folder.join("calls");
     let cargo = folder.join("cargo");
     fs::write(
@@ -583,14 +583,10 @@ fn calls_of_cargo_with_a_binary_that_prints(release: &str) -> (bool, String) {
     (status.success(), text)
 }
 
-fn tempfile_folder() -> std::path::PathBuf {
+fn folder_of_a_cargo_that_prints(release: &str) -> std::path::PathBuf {
     let folder = std::env::temp_dir().join(format!(
-        "spec-units-anneal-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
+        "spec-units-anneal-{}-{release}",
+        std::process::id()
     ));
     fs::create_dir_all(&folder).unwrap();
     folder
