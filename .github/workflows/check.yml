@@ -40,15 +40,23 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Fail when the lint reports a finding
         run: node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml
+      - name: Fail when a workflow runs on another runner or saves a cache that no push starts
+        run: node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04
       - name: Put quint on the runner
         run: npm install --global "@informalsystems/quint@$QUINT_RELEASE"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_RELEASE }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/bin/cargo-anneal
+          key: cargo-anneal-${{ env.ANNEAL_RELEASE }}
       - name: Put cargo-anneal and its toolchain on the runner
         run: |
-          cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          if ! cargo anneal --version 2>/dev/null | grep --line-regexp --fixed-strings --quiet "cargo-anneal $ANNEAL_RELEASE"; then
+            cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          fi
           cargo anneal setup
       - name: Fail when a tool is not at its release
         run: |

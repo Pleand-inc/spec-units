@@ -1,0 +1,29 @@
+name: keep-the-tools
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - .github/workflows/check.yml
+      - .github/workflows/keep-the-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Read the release of cargo-anneal that the workflow of pull requests names
+        id: release
+        run: |
+          echo "anneal=$(sed -n 's/^  ANNEAL_RELEASE: //p' .github/workflows/check.yml)" >> "$GITHUB_OUTPUT"
+      - name: Build that release of cargo-anneal
+        run: cargo install cargo-anneal --version "${{ steps.release.outputs.anneal }}" --locked
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/bin/cargo-anneal
+          key: cargo-anneal-${{ steps.release.outputs.anneal }}

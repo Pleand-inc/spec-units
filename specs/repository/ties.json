@@ -125,49 +125,49 @@
     "name": "the_workflow_runs_the_setup_that_the_readme_names_before_the_tests"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "A pull request from a fork",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_gives_the_permission_to_read_contents_alone"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "A pull request from a branch of the repository",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_gives_the_permission_to_read_contents_alone"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "The permissions of the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_gives_the_permission_to_read_contents_alone"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "The events of the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_starts_on_a_pull_request_alone"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "The secrets of the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_uses_no_secret"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "The actions of the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_workflow_names_each_action_by_the_hash_of_a_commit"
   },
   {
-    "requirement": "The run of a pull request reads the repository and nothing more",
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
     "scenario": "What a run leaves behind",
     "kind": "test",
     "path": "tests/repository.rs",
@@ -474,5 +474,79 @@
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_readme_names_no_other_computer_to_run_the_proof_on"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The cache that a run reads",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_run_restores_the_binary_that_the_workflow_of_the_tools_saves_and_reads_nothing_else"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A run whose cache holds the release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_binary_of_the_release_is_not_built_again"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A run without the cache",
+    "kind": "reading",
+    "path": ".github/workflows/check.yml"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A binary of another release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_binary_of_another_release_is_built_with_the_release_of_the_workflow"
+  },
+  {
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The events of the workflow that keeps the tools",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_of_the_tools_starts_on_a_push_to_develop_that_changes_a_workflow"
+  },
+  {
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The release that it builds",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_of_the_tools_reads_the_release_from_the_workflow_of_pull_requests"
+  },
+  {
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "A push that changes the release",
+    "kind": "reading",
+    "path": ".github/workflows/keep-the-tools.yml"
+  },
+  {
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The permissions, the secrets and the actions of the workflow that keeps the tools",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_of_the_tools_reads_contents_alone_names_no_secret_and_names_actions_by_hash"
+  },
+  {
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The steps of the workflow that keeps the tools",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_of_the_tools_runs_on_linux_on_x86_64_and_saves_in_its_last_step"
+  },
+  {
+    "requirement": "The run checks the runners and the caches of the workflows",
+    "scenario": "The step of the check of workflows",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "one_step_runs_the_check_of_workflows_after_the_install_of_the_lint"
+  },
+  {
+    "requirement": "The run checks the runners and the caches of the workflows",
+    "scenario": "The workflows as committed",
+    "kind": "reading",
+    "path": ".github/workflows/check.yml"
   }
 ]
