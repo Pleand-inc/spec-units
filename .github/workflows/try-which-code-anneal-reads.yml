@@ -30,29 +30,37 @@ jobs:
             cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
           fi
           cargo anneal setup
-      - name: Run each shape under the two profiles
+      - name: Run the shapes that hold a list, with a panic that ends the program
         run: |
-          for shape in trial/shapes/*.rs; do
-            name=$(basename "$shape" .rs)
-            for profile in first second; do
-              folder="$RUNNER_TEMP/$name-$profile"
-              mkdir -p "$folder"
-              cp "$shape" "$folder/lib.rs"
-              cp "trial/$profile/Spec.lean" trial/Proof.lean "$folder/"
-              ended=0
-              (cd "$folder" && timeout 600 cargo anneal verify --allow-sorry-in-proof --artifacts out rustc lib.rs --crate-name "$name" --select decide --spec-file Spec=Spec.lean --proof-file Proof=Proof.lean) > "$folder/said.txt" 2>&1 || ended=$?
-              echo "::group::$name, $profile profile, ended with $ended"
-              cat "$folder/said.txt"
-              ls -R "$folder/out" 2>/dev/null | head -30 || true
-              echo "::endgroup::"
-              echo "RESULT $name $profile $ended $(grep -m1 -E 'unsupported|mismatch|error|VERIFIED|verified|TAINTED' "$folder/said.txt" | cut -c1-260)"
-            done
+          for name in list_built slice_of_numbers; do
+            folder="$RUNNER_TEMP/$name-abort"
+            mkdir -p "$folder"
+            cp "trial/shapes/$name.rs" "$folder/lib.rs"
+            cp trial/second/Spec.lean trial/Proof.lean "$folder/"
+            ended=0
+            (cd "$folder" && timeout 600 cargo anneal verify --allow-sorry-in-proof --artifacts out rustc lib.rs --crate-name "$name" --panic abort --select decide --spec-file Spec=Spec.lean --proof-file Proof=Proof.lean) > "$folder/said.txt" 2>&1 || ended=$?
+            echo "::group::$name with abort, ended with $ended"
+            cat "$folder/said.txt"
+            echo "::endgroup::"
+            echo "RESULT $name abort $ended"
+          done
+      - name: Verify each proof that leaves nothing open
+        run: |
+          for proof in trial/proofs/*/; do
+            [ -d "$proof" ] || continue
+            name=$(basename "$proof")
+            folder="$RUNNER_TEMP/$name-proof"
+            cp -R "$proof" "$folder"
+            ended=0
+            (cd "$folder" && timeout 1200 cargo anneal verify --artifacts out rustc lib.rs --crate-name "$name" --select decide --spec-file Spec=Spec.lean --proof-file Proof=Proof.lean) > "$folder/said.txt" 2>&1 || ended=$?
+            cat "$folder/said.txt"
+            echo "RESULT $name proof $ended"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: shapes
           path: |
-            ${{ runner.temp }}/*-first/
-            ${{ runner.temp }}/*-second/
+            ${{ runner.temp }}/*-abort/
+            ${{ runner.temp }}/*-proof/
           retention-days: 3
