@@ -1,0 +1,58 @@
+name: try-which-code-anneal-reads
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_RELEASE: 1.100.1
+  ANNEAL_RELEASE: 0.2.0-alpha.18
+
+jobs:
+  shapes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Put Rust on the runner
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup default "$RUST_RELEASE"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/bin/cargo-anneal
+          key: cargo-anneal-${{ env.ANNEAL_RELEASE }}
+      - name: Put cargo-anneal and its toolchain on the runner
+        run: |
+          if ! cargo anneal --version 2>/dev/null | grep --line-regexp --fixed-strings --quiet "cargo-anneal $ANNEAL_RELEASE"; then
+            cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          fi
+          cargo anneal setup
+      - name: Run each shape under the two profiles
+        run: |
+          for shape in trial/shapes/*.rs; do
+            name=$(basename "$shape" .rs)
+            for profile in first second; do
+              folder="$RUNNER_TEMP/$name-$profile"
+              mkdir -p "$folder"
+              cp "$shape" "$folder/lib.rs"
+              cp "trial/$profile/Spec.lean" trial/Proof.lean "$folder/"
+              ended=0
+              (cd "$folder" && timeout 600 cargo anneal verify --allow-sorry-in-proof --artifacts out rustc lib.rs --crate-name "$name" --select decide --spec-file Spec=Spec.lean --proof-file Proof=Proof.lean) > "$folder/said.txt" 2>&1 || ended=$?
+              echo "::group::$name, $profile profile, ended with $ended"
+              cat "$folder/said.txt"
+              ls -R "$folder/out" 2>/dev/null | head -30 || true
+              echo "::endgroup::"
+              echo "RESULT $name $profile $ended $(grep -m1 -E 'unsupported|mismatch|error|VERIFIED|verified|TAINTED' "$folder/said.txt" | cut -c1-260)"
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: shapes
+          path: |
+            ${{ runner.temp }}/*-first/
+            ${{ runner.temp }}/*-second/
+          retention-days: 3
