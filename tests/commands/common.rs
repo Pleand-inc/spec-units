@@ -158,6 +158,17 @@ The tool prints the name of the person who leaves.
 - **THEN** the tool prints Goodbye, Ada
 ";
 
+pub const DESIGN: &str = "# Design
+
+One more scenario.
+
+## Scenario review
+
+Every clause is shown.
+
+Ended: 2026-12-17T09:09:41Z
+";
+
 pub struct Ran {
     pub code: i32,
     pub out: String,
@@ -264,10 +275,7 @@ impl Repo {
             "units/open/polite/proposal.md",
             "# Polite\n\nGreet with a title.\n",
         );
-        repo.write(
-            "units/open/polite/design.md",
-            "# Design\n\nOne more scenario.\n",
-        );
+        repo.write("units/open/polite/design.md", DESIGN);
         repo.write("units/open/polite/specs/greeting/spec.md", GREETING_DELTA);
         repo.write("units/open/polite/specs/farewell/spec.md", FAREWELL_DELTA);
         repo

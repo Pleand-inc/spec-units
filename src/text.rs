@@ -1,3 +1,5 @@
+use crate::day::is_a_time;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scenario {
     pub name: String,
@@ -54,6 +56,7 @@ struct Line {
     number: usize,
     text: String,
     heading: Option<Heading>,
+    fenced: bool,
 }
 
 impl Line {
@@ -69,30 +72,46 @@ impl Line {
     }
 }
 
+struct Fence {
+    mark: char,
+    length: usize,
+}
+
+impl Fence {
+    fn is_closed_by(&self, line: &str) -> bool {
+        let text = line.trim();
+        text.len() >= self.length && text.chars().all(|mark| mark == self.mark)
+    }
+}
+
+fn fence_opened_by(line: &str) -> Option<Fence> {
+    let text = line.trim_start();
+    let mark = text
+        .chars()
+        .next()
+        .filter(|mark| matches!(mark, '`' | '~'))?;
+    let after = text.trim_start_matches(mark);
+    let length = text.len() - after.len();
+    let is_code_in_a_line = mark == '`' && after.contains('`');
+    (length >= 3 && !is_code_in_a_line).then_some(Fence { mark, length })
+}
+
 fn lines_of(text: &str) -> Vec<Line> {
-    let mut fence: Option<&str> = None;
+    let mut fence: Option<Fence> = None;
     let mut lines = Vec::new();
     for (index, text) in text.lines().enumerate() {
-        let trimmed = text.trim_start();
-        let mark = if trimmed.starts_with("```") {
-            Some("```")
-        } else if trimmed.starts_with("~~~") {
-            Some("~~~")
-        } else {
-            None
-        };
-        let mut heading = None;
-        match (fence, mark) {
-            (None, Some(mark)) => fence = Some(mark),
-            (Some(open), Some(mark)) if open == mark => fence = None,
-            (None, None) => heading = heading_of(text),
-            (Some(_), Some(_) | None) => {}
-        }
+        let fenced = fence.is_some();
         lines.push(Line {
             number: index + 1,
             text: text.to_string(),
-            heading,
+            heading: if fenced { None } else { heading_of(text) },
+            fenced,
         });
+        fence = match fence {
+            Some(open) if open.is_closed_by(text) => None,
+            Some(open) => Some(open),
+            None => fence_opened_by(text),
+        };
     }
     lines
 }
@@ -192,6 +211,23 @@ fn opens_the_requirements(line: &Line) -> bool {
 
 fn opens_the_purpose(line: &Line) -> bool {
     line.title_at(2) == Some("Purpose")
+}
+
+fn opens_the_review(line: &Line) -> bool {
+    line.title_at(2) == Some("Scenario review")
+}
+
+fn says_when_the_review_ended(line: &Line) -> bool {
+    !line.fenced && line.text.strip_prefix("Ended: ").is_some_and(is_a_time)
+}
+
+#[must_use]
+pub fn holds_a_review_that_ended(design: &str) -> bool {
+    sections_of(&lines_of(design), ends_a_section)
+        .into_iter()
+        .any(|(opening, body)| {
+            opens_the_review(opening) && body.iter().any(says_when_the_review_ended)
+        })
 }
 
 fn requirements_of(lines: &[Line], faults: &mut Vec<Fault>) -> Vec<Requirement> {
@@ -554,6 +590,34 @@ mod tests {
         assert_eq!(
             levels_of("```\n~~~\n# inside\n```\n# outside\n"),
             [None, None, None, None, Some(1)]
+        );
+    }
+
+    #[test]
+    fn a_fence_is_closed_by_its_mark_alone_on_a_line_and_as_long_as_it_was_opened() {
+        for (text, levels) in [
+            (
+                "````\n```\n# inside\n````\n# outside\n",
+                [None, None, None, None, Some(1)],
+            ),
+            (
+                "```\n```js\n# inside\n  ````  \n# outside\n",
+                [None, None, None, None, Some(1)],
+            ),
+            (
+                "~~~ `a`\n# inside\n~~~\n# one\n# two\n",
+                [None, None, None, Some(1), Some(1)],
+            ),
+        ] {
+            assert_eq!(levels_of(text), levels, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_line_with_code_between_backticks_opens_no_fence() {
+        assert_eq!(
+            levels_of("```start``` runs it\n# one\n``\n# two\n"),
+            [None, Some(1), None, Some(1)]
         );
     }
 

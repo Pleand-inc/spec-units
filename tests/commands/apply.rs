@@ -6,7 +6,7 @@ use std::path::Path;
 use spec_units::apply::{change_of, Applied, Disk, RealDisk};
 use spec_units::check::Problem;
 
-use crate::common::{Repo, FAREWELL_AFTER, FAREWELL_DELTA, GREETING, GREETING_AFTER};
+use crate::common::{Repo, DESIGN, FAREWELL_AFTER, FAREWELL_DELTA, GREETING, GREETING_AFTER};
 
 #[test]
 fn apply_writes_the_deltas_and_files_the_unit_under_the_day() {
@@ -111,7 +111,7 @@ fn apply_goes_on_when_a_requirement_it_does_not_touch_changed() {
     let repo = Repo::on_branch("apply-untouched", "feat/polite");
     assert_eq!(repo.run(&["start", "polite"]).code, 0);
     repo.write("units/open/polite/proposal.md", "# Polite\n");
-    repo.write("units/open/polite/design.md", "# Design\n");
+    repo.write("units/open/polite/design.md", DESIGN);
     repo.write(
         "units/open/polite/specs/greeting/spec.md",
         "## REMOVED Requirements\n\n### Requirement: The tool greets a crowd\n",
@@ -251,7 +251,7 @@ fn with_no_spec(label: &str) -> Repo {
     repo.commit("the beginning");
     assert_eq!(repo.run(&["start", "leave"]).code, 0);
     repo.write("units/open/leave/proposal.md", "# Leave\n");
-    repo.write("units/open/leave/design.md", "# Design\n");
+    repo.write("units/open/leave/design.md", DESIGN);
     repo.write("units/open/leave/specs/farewell/spec.md", FAREWELL_DELTA);
     repo
 }
