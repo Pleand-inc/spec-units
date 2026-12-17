@@ -19,18 +19,23 @@
 - **WHEN** `spec-units check` runs on a unit with problems
 - **THEN** every file of the repository is as it was
 
+#### Scenario: A spec and two units with a problem each
+
+- **WHEN** one of two main specs holds a requirement without a scenario, one open unit lacks its proposal and another one lacks its design
+- **THEN** `spec-units check` prints three lines of a problem, one with the path of that spec, one with the path of the first unit and one with the path of the second, then a last line that counts 2 specs, 2 open units and 3 problems, and ends with 1
+
 ## ADDED Requirements
 
 ### Requirement: Check fails a design without a review that ended
 
-The design of a unit holds a section `## Scenario review`, and in that section a line `Ended: <time>`. `check` fails a design that holds no such section with such a line, and names the file of the design, the heading and the form of the line.
+The design of an open unit holds a section `## Scenario review`, and in that section a line `Ended: <time>`. `check` fails a design that holds no such section with such a line, with a problem of the kind `lacks-review` that names the file of the design, the heading and the form of the line.
 
-The time has the form `2026-12-17T09:09:41Z` or `2026-12-17T09:09Z`, and nothing follows it on the line. One such line is enough. The section ends at the next heading of its level or of a higher one. A heading and a line inside a fenced block do not count. Of a unit that holds no design, `check` reports the lack of the design and not of the review.
+The time has the form `2026-12-17T09:09:41Z` or `2026-12-17T09:09Z`, and nothing follows it on the line. `check` reads the form alone. One such line is enough. The section ends at the next heading of its level or of a higher one. A heading and a line inside a fenced block do not count. Of a unit that holds no design, `check` reports the lack of the design and not of the review.
 
 #### Scenario: A design without the section
 
 - **WHEN** the design of an open unit holds no heading `## Scenario review`
-- **THEN** `spec-units check` reports one problem, which names `design.md` of the unit, `## Scenario review` and the form of the line `Ended:`, and ends with 1
+- **THEN** `spec-units check` reports one problem, which names `design.md` of the unit, `## Scenario review` and the form of the line `Ended:`, and ends with 1, and with `--json` the kind of the problem is `lacks-review`
 
 #### Scenario: A review that did not end
 
@@ -49,15 +54,25 @@ The time has the form `2026-12-17T09:09:41Z` or `2026-12-17T09:09Z`, and nothing
 
 #### Scenario: The form shown in a fenced block
 
-- **WHEN** the heading `## Scenario review` and the line `Ended: 2026-12-17T09:09:41Z` of a design stand in a fenced block alone, or the heading stands outside and the line inside of one
+- **WHEN** the heading `## Scenario review` stands in a fenced block and the line `Ended: 2026-12-17T09:09:41Z` after it, or the heading stands outside of a fenced block and the line inside of one
 - **THEN** `spec-units check` reports the problem and ends with 1
+
+#### Scenario: A heading in a fenced block of the review
+
+- **WHEN** the section `## Scenario review` holds a fenced block with the line `## Risks`, and the line `Ended: 2026-12-17T09:09:41Z` after that block
+- **THEN** `spec-units check` reports no problem of the review
 
 #### Scenario: A review that ended
 
-- **WHEN** the section holds `Ended: 2026-12-17T09:09:41Z`, or `Ended: 2026-12-17T09:09Z`, or `Ended: not read` and after it a line with a time
+- **WHEN** the section holds `Ended: 2026-12-17T09:09:41Z`, or `Ended: 2026-12-17T09:09Z`, or `Ended: 2026-02-30T25:61:00Z`, or `Ended: not read` and after it a line with a time
 - **THEN** `spec-units check` reports no problem of the review
 
 #### Scenario: A unit without a design
 
 - **WHEN** an open unit holds a proposal, a delta and a base, and no `design.md`
 - **THEN** `spec-units check` reports that the unit lacks its design, and no problem of the review
+
+#### Scenario: A filed unit without a review
+
+- **WHEN** the design of a unit under `units/filed/` holds no heading `## Scenario review`
+- **THEN** `spec-units check` ends with 0

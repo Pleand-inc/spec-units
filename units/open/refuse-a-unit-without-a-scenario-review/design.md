@@ -44,3 +44,36 @@ The check is code: one more reading of a text that `check` already holds. It tou
 ## Risks
 
 - The work branches that are open when a repository takes this version fail there until their unit is reviewed.
+- A delta that changes after its review keeps the old line, and `check` passes it. The skill says that such a requirement is reviewed again, and nothing checks it.
+
+## Scenario review
+
+3 requirements and 11 scenarios were searched. The run returned 26 clauses, 11 of them not shown in full or in part, and 3 behaviors. It read the files and ran nothing.
+
+Ended: 2026-12-17T11:15:26Z
+
+Cut:
+
+- check, reworded: the sentence on the time asked for a day and a time of day that exist. It asks for the form alone, as `--date` of `apply` does, and "A review that did not end" names `Ended: <time>` in place of two times that do not exist.
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| "Check reads the specs and the open units ...": each main spec, each open unit, one line for each problem with its path, the last line with the counts, and the end with 1 | | "A spec and two units with a problem each" |
+| A heading inside a fenced block does not count | | "The form shown in a fenced block" with the heading in the block and the line after it; "A heading in a fenced block of the review" |
+| `check` reports a filed unit without a review | The requirement now says "the design of an open unit" | "A filed unit without a review" |
+| The problem has another kind than `lacks-review` | "with a problem of the kind `lacks-review`" | "A design without the section" names the kind |
+| A time of the right form that is no time, which the run named beside its count | "`check` reads the form alone" | "A review that ended" passes `Ended: 2026-02-30T25:61:00Z` |
+| The skill: the review comes after the delta and before the building; what was found stands in the section; the time is in UTC and that of the end | | "Step 2 is read for the review"; "The section on the files is read for the review" |
+| The skill says that a delta that changed after its review needs no new one | A requirement that is added or changed after that, for a reason outside the review, is reviewed again | "The section on the files is read for the review" |
+
+Asked:
+
+- none
+
+Dropped:
+
+- none
+
+Not searched: the scenarios and the sentences that the table names.
