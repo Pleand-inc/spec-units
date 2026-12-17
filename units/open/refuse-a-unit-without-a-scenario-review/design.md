@@ -89,4 +89,4 @@ Dropped:
 
 - none
 
-Not searched: the scenarios and the sentences that the table names.
+Not searched: the scenarios and the sentences that the table names, and "A fenced block that holds the marks of a shorter one", which shows the clause on a fenced block and was written after the review of the built change.
