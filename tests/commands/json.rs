@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use serde::Deserialize;
 use spec_units::output::VERSION;
 
-use crate::common::{Printed, Repo};
+use crate::common::{Printed, Repo, DESIGN};
 
 const FIELDS: [(usize, &str); 2] = [
     (1, include_str!("../fields/version-1.txt")),
@@ -187,10 +187,7 @@ fn check_prints_the_documents_of_an_open_unit() {
         unit.proposal.as_deref(),
         Some("# Polite\n\nGreet with a title.\n")
     );
-    assert_eq!(
-        unit.design.as_deref(),
-        Some("# Design\n\nOne more scenario.\n")
-    );
+    assert_eq!(unit.design.as_deref(), Some(DESIGN));
 }
 
 #[test]
