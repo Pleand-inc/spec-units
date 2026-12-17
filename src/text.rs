@@ -1,3 +1,5 @@
+use crate::day::is_a_time;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scenario {
     pub name: String,
@@ -54,6 +56,7 @@ struct Line {
     number: usize,
     text: String,
     heading: Option<Heading>,
+    fenced: bool,
 }
 
 impl Line {
@@ -82,6 +85,7 @@ fn lines_of(text: &str) -> Vec<Line> {
             None
         };
         let mut heading = None;
+        let fenced = fence.is_some();
         match (fence, mark) {
             (None, Some(mark)) => fence = Some(mark),
             (Some(open), Some(mark)) if open == mark => fence = None,
@@ -92,6 +96,7 @@ fn lines_of(text: &str) -> Vec<Line> {
             number: index + 1,
             text: text.to_string(),
             heading,
+            fenced,
         });
     }
     lines
@@ -192,6 +197,23 @@ fn opens_the_requirements(line: &Line) -> bool {
 
 fn opens_the_purpose(line: &Line) -> bool {
     line.title_at(2) == Some("Purpose")
+}
+
+fn opens_the_review(line: &Line) -> bool {
+    line.title_at(2) == Some("Scenario review")
+}
+
+fn says_when_the_review_ended(line: &Line) -> bool {
+    !line.fenced && line.text.strip_prefix("Ended: ").is_some_and(is_a_time)
+}
+
+#[must_use]
+pub fn holds_a_review_that_ended(design: &str) -> bool {
+    sections_of(&lines_of(design), ends_a_section)
+        .into_iter()
+        .any(|(opening, body)| {
+            opens_the_review(opening) && body.iter().any(says_when_the_review_ended)
+        })
 }
 
 fn requirements_of(lines: &[Line], faults: &mut Vec<Fault>) -> Vec<Requirement> {

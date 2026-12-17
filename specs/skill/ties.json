@@ -26,5 +26,19 @@
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_skill_places_the_apply_at_the_end_of_the_branch"
+  },
+  {
+    "requirement": "The skill says what the review of the scenarios is",
+    "scenario": "Step 2 is read for the review",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_names_the_review_after_the_delta_and_before_the_building"
+  },
+  {
+    "requirement": "The skill says what the review of the scenarios is",
+    "scenario": "The section on the files is read for the review",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_says_what_the_review_looks_for_and_what_the_design_holds_of_it"
   }
 ]

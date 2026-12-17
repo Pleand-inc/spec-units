@@ -79,6 +79,38 @@ fn the_skill_places_the_apply_at_the_end_of_the_branch() {
     assert!(skill().contains("Its commit is the last one of the branch before the merge."));
 }
 
+fn step_of_the_skill(number: usize) -> String {
+    let start = format!("{number}. ");
+    skill()
+        .lines()
+        .find_map(|line| line.strip_prefix(&start).map(str::to_string))
+        .unwrap()
+}
+
+#[test]
+fn the_skill_names_the_review_after_the_delta_and_before_the_building() {
+    let propose = step_of_the_skill(2);
+    let (before, after) = propose.split_once("the spec delta").unwrap();
+    assert!(!before.contains("review the scenarios"), "{before}");
+    assert!(after.contains("review the scenarios"), "{after}");
+    assert!(step_of_the_skill(4).starts_with("Build to its specs."));
+}
+
+#[test]
+fn the_skill_says_what_the_review_looks_for_and_what_the_design_holds_of_it() {
+    let text = skill();
+    let (_, files) = text.split_once("\n## Files\n").unwrap();
+    for sentence in [
+        "The design holds what the review of the scenarios found, in a section `## Scenario review`.",
+        "a clause that no scenario shows",
+        "a behavior that every scenario of the requirement lets through",
+        "When the review was made, and not before, the section gets the line `Ended: 2026-12-17T09:09:41Z`, with the time in UTC at which it ended.",
+        "A requirement that is added or changed after that, for a reason outside the review, is reviewed again, and the section gets one more line `Ended:`.",
+    ] {
+        assert!(files.contains(sentence), "{sentence}");
+    }
+}
+
 fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
     let Ok(entries) = fs::read_dir(folder) else {
         return;

@@ -11,6 +11,21 @@ pub fn is_a_day(text: &str) -> bool {
         })
 }
 
+fn is_a_clock(text: &str) -> bool {
+    let parts: Vec<&str> = text.split(':').collect();
+    matches!(parts.len(), 2 | 3)
+        && parts
+            .iter()
+            .all(|part| part.len() == 2 && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+#[must_use]
+pub fn is_a_time(text: &str) -> bool {
+    text.strip_suffix('Z')
+        .and_then(|rest| rest.split_once('T'))
+        .is_some_and(|(day, clock)| is_a_day(day) && is_a_clock(clock))
+}
+
 #[must_use]
 pub fn day_of(seconds: u64) -> String {
     let days = seconds / 86_400 + 719_468;
@@ -78,6 +93,32 @@ mod tests {
             "today",
         ] {
             assert!(!is_a_day(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_time_is_a_day_and_a_clock_with_or_without_seconds_in_utc() {
+        for text in [
+            "2026-12-17T09:09:41Z",
+            "2026-12-17T09:09Z",
+            "2026-02-30T25:61:00Z",
+        ] {
+            assert!(is_a_time(text), "{text}");
+        }
+        for text in [
+            "",
+            "2026-12-17",
+            "2026-12-17T09:09:41",
+            "2026-12-17T09:09:41+09:00",
+            "2026-12-17 09:09:41Z",
+            "2026-12-17T09Z",
+            "2026-12-17T09:09:41:00Z",
+            "2026-12-17T9:09Z",
+            "2026-12-17T09:0aZ",
+            "today T09:09Z",
+            "2026-12-17T09:09:41Z, or so",
+        ] {
+            assert!(!is_a_time(text), "{text}");
         }
     }
 

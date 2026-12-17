@@ -23,7 +23,7 @@ spec-units --version
 
 `start` makes the folder of a unit on the work branch that is checked out, and writes the commit it begins at into `base`. It refuses a name in use, a branch that already holds an open unit, and the branches `develop` and `main`.
 
-`check` reads the main specs and the open units. It fails when a unit lacks its proposal, its design or a spec delta, when a unit holds `tasks.md` or boxes to tick, when a delta does not fit the main spec, and when a requirement has no scenario.
+`check` reads the main specs and the open units. It fails when a unit lacks its proposal, its design or a spec delta, when its design holds no section `## Scenario review` with a line such as `Ended: 2026-12-17T09:09:41Z`, when a unit holds `tasks.md` or boxes to tick, when a delta does not fit the main spec, and when a requirement has no scenario.
 
 `apply` refuses a unit that `check` fails, and a unit whose requirements changed in the main spec after it began. Otherwise it writes the deltas into the main specs and moves the unit to `units/filed/`. It writes the whole result or changes no file.
 

@@ -1,4 +1,4 @@
-use crate::common::{Repo, GREETING};
+use crate::common::{Repo, DESIGN, GREETING};
 
 #[test]
 fn check_passes_a_unit_that_holds_its_files() {
@@ -46,7 +46,7 @@ fn check_fails_a_unit_that_lacks_a_file() {
     let repo = Repo::with_a_unit("check-lacks-one");
     repo.remove("units/open/polite/design.md");
     assert_eq!(repo.kinds(&["check"]), ["lacks-design"]);
-    repo.write("units/open/polite/design.md", "# Design\n");
+    repo.write("units/open/polite/design.md", DESIGN);
     repo.remove("units/open/polite/proposal.md");
     assert_eq!(repo.kinds(&["check"]), ["lacks-proposal"]);
     repo.write("units/open/polite/proposal.md", "# Polite\n");
@@ -69,7 +69,10 @@ fn check_fails_a_unit_that_holds_steps_to_tick() {
 
     repo.write(
         "units/open/polite/design.md",
-        "# Design\n\n- [ ] write the scenario\n- [x] read the spec\n",
+        &DESIGN.replace(
+            "One more scenario.",
+            "- [ ] write the scenario\n- [x] read the spec",
+        ),
     );
     let (code, printed) = repo.json(&["check"]);
     assert_eq!(code, 1);
@@ -79,9 +82,147 @@ fn check_fails_a_unit_that_holds_steps_to_tick() {
     assert_eq!(problem.line, Some(3));
     assert_eq!(printed.problems.len(), 1);
 
-    repo.write("units/open/polite/design.md", "# Design\n");
+    repo.write("units/open/polite/design.md", DESIGN);
     repo.write("units/open/polite/notes/later.md", "1. [X] done\n");
     assert_eq!(repo.kinds(&["check"]), ["holds-tasks"]);
+}
+
+#[test]
+fn check_fails_a_design_that_holds_no_section_of_a_review() {
+    let repo = Repo::with_a_unit("check-no-review");
+    repo.write(
+        "units/open/polite/design.md",
+        "# Design\n\nOne more scenario.\n",
+    );
+    let (code, printed) = repo.json(&["check"]);
+    assert_eq!(code, 1);
+    assert_eq!(printed.problems.len(), 1);
+    let problem = &printed.problems[0];
+    assert_eq!(problem.kind, "lacks-review");
+    assert_eq!(problem.path, "units/open/polite/design.md");
+    assert_eq!(problem.unit.as_deref(), Some("polite"));
+    let ran = repo.run(&["check"]);
+    assert_eq!(ran.code, 1);
+    assert_eq!(ran.err.lines().count(), 1, "{}", ran.err);
+    for part in [
+        "units/open/polite/design.md",
+        "`## Scenario review`",
+        "`Ended: <YYYY-MM-DDTHH:MM:SSZ>`",
+    ] {
+        assert!(ran.err.contains(part), "{part}: {}", ran.err);
+    }
+}
+
+#[test]
+fn check_fails_a_review_that_does_not_say_when_it_ended() {
+    let repo = Repo::with_a_unit("check-no-end");
+    for line in [
+        "",
+        "Ended:",
+        "Ended: not read",
+        "Ended: 2026-12-17",
+        "Ended: <time>",
+        "Ended: 2026-12-17T09:09:41+09:00",
+        "Ended: 2026-12-17T09:09:41Z, or so",
+    ] {
+        repo.write(
+            "units/open/polite/design.md",
+            &DESIGN.replace("Ended: 2026-12-17T09:09:41Z", line),
+        );
+        assert_eq!(repo.run(&["check"]).code, 1, "{line}");
+        assert_eq!(repo.kinds(&["check"]), ["lacks-review"], "{line}");
+    }
+}
+
+#[test]
+fn check_reads_the_time_of_a_review_in_its_section_alone() {
+    let repo = Repo::with_a_unit("check-section");
+    let with_the_line_after = |before: &str| DESIGN.replace("Ended:", &format!("{before}Ended:"));
+    for (before, kinds) in [
+        ("## Risks\n\n", vec!["lacks-review"]),
+        ("# Notes\n\n", vec!["lacks-review"]),
+        ("### The second search\n\n", vec![]),
+        ("```\n## Risks\n```\n\n", vec![]),
+        ("Ended: not read\n\n", vec![]),
+    ] {
+        repo.write("units/open/polite/design.md", &with_the_line_after(before));
+        assert_eq!(repo.kinds(&["check"]), kinds, "{before}");
+    }
+}
+
+#[test]
+fn check_takes_no_review_from_a_fenced_block() {
+    let repo = Repo::with_a_unit("check-fence");
+    for (shown, fenced) in [
+        ("## Scenario review", "```\n## Scenario review\n```"),
+        (
+            "Ended: 2026-12-17T09:09:41Z",
+            "```\nEnded: 2026-12-17T09:09:41Z\n```",
+        ),
+    ] {
+        repo.write(
+            "units/open/polite/design.md",
+            &DESIGN.replace(shown, fenced),
+        );
+        assert_eq!(repo.run(&["check"]).code, 1, "{shown}");
+        assert_eq!(repo.kinds(&["check"]), ["lacks-review"], "{shown}");
+    }
+}
+
+#[test]
+fn check_passes_a_review_with_each_form_of_the_time() {
+    let repo = Repo::with_a_unit("check-ended");
+    for time in [
+        "2026-12-17T09:09:41Z",
+        "2026-12-17T09:09Z",
+        "2026-02-30T25:61:00Z",
+    ] {
+        repo.write(
+            "units/open/polite/design.md",
+            &DESIGN.replace("2026-12-17T09:09:41Z", time),
+        );
+        assert_eq!(repo.run(&["check"]).code, 0, "{time}");
+    }
+}
+
+#[test]
+fn check_prints_a_line_for_each_problem_and_counts_them() {
+    let repo = Repo::with_a_unit("check-counts");
+    repo.write("units/open/rude/proposal.md", "# Rude\n");
+    repo.write("units/open/rude/base", &repo.read("units/open/polite/base"));
+    repo.write(
+        "units/open/rude/specs/manners/spec.md",
+        &repo.read("units/open/polite/specs/farewell/spec.md"),
+    );
+    repo.remove("units/open/polite/proposal.md");
+    repo.write(
+        "specs/silence/spec.md",
+        "# silence\n\n## Purpose\n\nNothing is said.\n\n## Requirements\n\n### Requirement: The tool is silent\n\nIt says nothing.\n",
+    );
+    let ran = repo.run(&["check"]);
+    assert_eq!(ran.code, 1);
+    let paths: Vec<&str> = ran
+        .err
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "specs/silence/spec.md",
+            "units/open/polite",
+            "units/open/rude"
+        ],
+        "{}",
+        ran.err
+    );
+    assert_eq!(
+        ran.out.lines().last(),
+        Some("read 2 specs and 2 open units: 3 problems"),
+        "{}",
+        ran.out
+    );
 }
 
 #[test]
@@ -202,6 +343,7 @@ fn check_fails_a_main_spec_it_cannot_read() {
 fn check_reads_no_filed_unit() {
     let repo = Repo::with_a_unit("check-filed");
     repo.write("units/filed/2026-01-02-older/tasks.md", "- [ ] a step\n");
+    repo.write("units/filed/2026-01-02-older/design.md", "# Design\n");
     repo.write(
         "units/filed/2026-01-02-older/specs/greeting/spec.md",
         "## CHANGED Requirements\n",

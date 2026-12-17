@@ -3,7 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::plan::applied;
-use crate::text::{delta_of, spec_of, Delta, Spec};
+use crate::text::{delta_of, holds_a_review_that_ended, spec_of, Delta, Spec};
 
 pub const SPECS: &str = "specs";
 pub const OPEN: &str = "units/open";
@@ -308,6 +308,23 @@ impl UnitBeingRead {
         text
     }
 
+    fn look_for_the_review_in(&mut self, design: &str) {
+        if holds_a_review_that_ended(design) {
+            return;
+        }
+        let name = &self.name;
+        self.problems.push(
+            Problem::at(
+                "lacks-review",
+                &format!("{}/{DESIGN}", self.path),
+                format!(
+                    "the design of the unit {name} holds no section `## Scenario review` with a line `Ended: <YYYY-MM-DDTHH:MM:SSZ>`"
+                ),
+            )
+            .of_unit(name),
+        );
+    }
+
     fn base(&mut self) -> Option<String> {
         let base = fs::read_to_string(self.folder.join(BASE))
             .ok()
@@ -421,6 +438,9 @@ fn read_unit(root: &Path, name: &str, specs: &[SpecRead]) -> io::Result<(UnitRea
     };
     let proposal = unit.document(Document::Proposal);
     let design = unit.document(Document::Design);
+    if let Some(design) = &design {
+        unit.look_for_the_review_in(design);
+    }
     let base = unit.base();
     unit.look_for_steps_to_tick()?;
     let deltas = unit.deltas(specs)?;

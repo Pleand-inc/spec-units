@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use serde::de::IgnoredAny;
 use serde::Deserialize;
 
-use crate::common::{make_empty, Repo};
+use crate::common::{make_empty, Repo, DESIGN};
 
 const MODEL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/models/unit-life.qnt");
 const DAY: &str = "2026-01-01";
@@ -152,7 +152,7 @@ fn file_of(unit: &str, part: Part) -> String {
 fn text_of(unit: &str, part: Part) -> String {
     match part {
         Part::Proposal => format!("# The proposal of {unit}\n"),
-        Part::Design => format!("# The design of {unit}\n"),
+        Part::Design => DESIGN.replace("# Design", &format!("# The design of {unit}")),
         Part::Delta => delta(unit),
         Part::Tasks => "- [ ] a step\n".to_string(),
     }

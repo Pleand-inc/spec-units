@@ -21,6 +21,76 @@
     "name": "apply_refuses_a_unit_that_check_fails_and_prints_what_check_printed"
   },
   {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "A spec and two units with a problem each",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_prints_a_line_for_each_problem_and_counts_them"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A design without the section",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_design_that_holds_no_section_of_a_review"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A review that did not end",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_review_that_does_not_say_when_it_ended"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A time in another section",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_the_time_of_a_review_in_its_section_alone"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A time under a lower heading",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_the_time_of_a_review_in_its_section_alone"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "The form shown in a fenced block",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_takes_no_review_from_a_fenced_block"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A heading in a fenced block of the review",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_the_time_of_a_review_in_its_section_alone"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A review that ended",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_a_review_with_each_form_of_the_time"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A unit without a design",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_unit_that_lacks_a_file"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
+    "scenario": "A filed unit without a review",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_no_filed_unit"
+  },
+  {
     "requirement": "Check says what a unit lacks",
     "scenario": "A unit holds only its base",
     "kind": "test",
