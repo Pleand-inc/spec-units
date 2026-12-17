@@ -57,6 +57,11 @@ The time has the form `2026-12-17T09:09:41Z` or `2026-12-17T09:09Z`, and nothing
 - **WHEN** the heading `## Scenario review` stands in a fenced block and the line `Ended: 2026-12-17T09:09:41Z` after it, or the heading stands outside of a fenced block and the line inside of one
 - **THEN** `spec-units check` reports the problem and ends with 1
 
+#### Scenario: A fenced block that holds the marks of a shorter one
+
+- **WHEN** the section with its line stands in a fenced block of three marks that a fenced block of four marks holds, or stands after a fenced block of four marks that holds one line of three
+- **THEN** `spec-units check` reports the problem of the first design and ends with 1, and reports no problem of the review of the second
+
 #### Scenario: A heading in a fenced block of the review
 
 - **WHEN** the section `## Scenario review` holds a fenced block with the line `## Risks`, and the line `Ended: 2026-12-17T09:09:41Z` after that block

@@ -116,6 +116,8 @@ fn check_fails_a_design_that_holds_no_section_of_a_review() {
 #[test]
 fn check_fails_a_review_that_does_not_say_when_it_ended() {
     let repo = Repo::with_a_unit("check-no-end");
+    repo.write("units/open/polite/design.md", "# Design\n");
+    let without_the_section = repo.json(&["check"]).1.problems;
     for line in [
         "",
         "Ended:",
@@ -129,8 +131,9 @@ fn check_fails_a_review_that_does_not_say_when_it_ended() {
             "units/open/polite/design.md",
             &DESIGN.replace("Ended: 2026-12-17T09:09:41Z", line),
         );
-        assert_eq!(repo.run(&["check"]).code, 1, "{line}");
-        assert_eq!(repo.kinds(&["check"]), ["lacks-review"], "{line}");
+        let (code, printed) = repo.json(&["check"]);
+        assert_eq!(code, 1, "{line}");
+        assert_eq!(printed.problems, without_the_section, "{line}");
     }
 }
 
@@ -143,7 +146,6 @@ fn check_reads_the_time_of_a_review_in_its_section_alone() {
         ("# Notes\n\n", vec!["lacks-review"]),
         ("### The second search\n\n", vec![]),
         ("```\n## Risks\n```\n\n", vec![]),
-        ("Ended: not read\n\n", vec![]),
     ] {
         repo.write("units/open/polite/design.md", &with_the_line_after(before));
         assert_eq!(repo.kinds(&["check"]), kinds, "{before}");
@@ -170,12 +172,29 @@ fn check_takes_no_review_from_a_fenced_block() {
 }
 
 #[test]
+fn check_reads_a_fenced_block_to_the_line_that_closes_it() {
+    let repo = Repo::with_a_unit("check-nested");
+    let review = "## Scenario review\n\nEnded: 2026-12-17T09:09:41Z\n";
+    for (design, kinds) in [
+        (
+            format!("# Design\n\n````\n```markdown\n{review}```\n````\n"),
+            vec!["lacks-review"],
+        ),
+        (format!("# Design\n\n````\n```\n````\n\n{review}"), vec![]),
+    ] {
+        repo.write("units/open/polite/design.md", &design);
+        assert_eq!(repo.kinds(&["check"]), kinds, "{design}");
+    }
+}
+
+#[test]
 fn check_passes_a_review_with_each_form_of_the_time() {
     let repo = Repo::with_a_unit("check-ended");
     for time in [
         "2026-12-17T09:09:41Z",
         "2026-12-17T09:09Z",
         "2026-02-30T25:61:00Z",
+        "not read\n\nEnded: 2026-12-17T09:09:41Z",
     ] {
         repo.write(
             "units/open/polite/design.md",

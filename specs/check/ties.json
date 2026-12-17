@@ -64,6 +64,13 @@
   },
   {
     "requirement": "Check fails a design without a review that ended",
+    "scenario": "A fenced block that holds the marks of a shorter one",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reads_a_fenced_block_to_the_line_that_closes_it"
+  },
+  {
+    "requirement": "Check fails a design without a review that ended",
     "scenario": "A heading in a fenced block of the review",
     "kind": "test",
     "path": "tests/commands/check.rs",

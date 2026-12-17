@@ -28,9 +28,15 @@ The check is code: one more reading of a text that `check` already holds. It tou
 
 ### The line takes a time in UTC, with or without the seconds
 
-- Reason: one form can be compared, and the other script that reads the line takes both. A line such as `Ended: not read` says that the time is missing, and a later line with a time mends it.
+- Reason: one form can be compared, and `scripts/review-of-the-unit.ts` of Home, which compares the time with that of a kept run, takes both. A line such as `Ended: not read` says that the time is missing, and a later line with a time mends it.
 - The form alone is read, as `--date` of `apply` reads a day: `2026-02-30` passes both.
 - Rejected: any text after `Ended:`. A line that was left to be filled would pass.
+
+### A fenced block ends where Markdown ends it
+
+- Reason: the reader of the lines cut each fence to three marks and let any line with the same mark close it, so a review that stood inside a block of four marks passed, and one that followed such a block failed. A block ends at a line that holds its mark alone, as many times as the line that opened it or more, and a line that holds a code span such as ```` ```start``` ```` opens none.
+- The reader is one for the designs, the specs and the deltas, so the specs and the deltas are read this way too.
+- A heading is what the reader took for one before: marks at the start of a line and a space after them. A heading that is indented, that has a tab after its marks or that is underlined ends no section.
 
 ### One kind of problem, `lacks-review`, for a missing section and a missing time
 
@@ -45,6 +51,13 @@ The check is code: one more reading of a text that `check` already holds. It tou
 
 - The work branches that are open when a repository takes this version fail there until their unit is reviewed.
 - A delta that changes after its review keeps the old line, and `check` passes it. The skill says that such a requirement is reviewed again, and nothing checks it.
+
+## The checks of the built change
+
+- `cargo test --workspace` on macOS passed but for ten tests of `tests/proof.rs`, whose tool found no toolchain on that machine: `cannot inspect …/anneal-rustc-capture`. The change leaves `apply-core` as it was, and the check of a pull request runs those tests.
+- `cargo mutants --in-diff`, on the lines of `src` that the change writes, made 39 mutants: 35 were caught and 4 did not compile. It ran the tests of the library and those of the commands without the replay of the model.
+- The version before this change and this one printed the same `check --json` for this repository and for two others, which hold their specs and their units with the tool. In the same folders no spec holds a block of four marks.
+- A review of the change by a reader who had not built it found the reading of a block of four marks, and two scenarios whose tied test passed with the behavior broken. Those two tests were completed.
 
 ## Scenario review
 
