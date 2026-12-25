@@ -274,8 +274,8 @@ pub fn change_of(root: &Path, name: Option<&str>, date: &str) -> Result<Change, 
                     "requirement-changed",
                     &read.path,
                     format!(
-                        "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}",
-                        read.spec
+                        "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}: write the delta again on the text of the main spec, then run `spec-units rebase {} --onto <commit>` with a commit of the base branch that holds that text",
+                        read.spec, unit.name
                     ),
                 )
                 .of_unit(&unit.name)

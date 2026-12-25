@@ -106,6 +106,107 @@ fn apply_refuses_when_a_requirement_it_touches_changed_after_the_unit_began() {
     }
 }
 
+const THE_WAY_ON: &str = "write the delta again on the text of the main spec, then run `spec-units rebase polite --onto <commit>` with a commit of the base branch that holds that text";
+const TWO_MODIFIED: &str = "## MODIFIED Requirements
+
+### Requirement: The tool greets by name
+
+The tool prints the name in capitals.
+
+#### Scenario: A name is given
+
+- **WHEN** a person gives the name Ada
+- **THEN** the tool prints HELLO, ADA
+
+### Requirement: The tool greets a crowd
+
+The tool prints two lines for a crowd.
+
+#### Scenario: Three names are given
+
+- **WHEN** three names are given
+- **THEN** the tool prints two lines
+";
+const ONE_REMOVED_AND_ONE_RENAMED: &str = "## REMOVED Requirements
+
+### Requirement: The tool greets a crowd
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The tool greets in the morning`
+- TO: `### Requirement: The tool greets before noon`
+";
+
+fn with_every_requirement_changed_after_the_start(label: &str, delta: &str) -> Repo {
+    let repo = Repo::with_a_unit(label);
+    repo.write("units/open/polite/specs/greeting/spec.md", delta);
+    repo.write(
+        "specs/greeting/spec.md",
+        &GREETING.replace("The tool prints", "The tool now prints"),
+    );
+    repo.commit("another branch came in");
+    repo
+}
+
+fn assert_a_line_with_the_way_on_for_each(repo: &Repo, requirements: [&str; 2]) {
+    let ran = repo.run(&["apply"]);
+    assert_eq!(ran.code, 1);
+    let lines: Vec<&str> = ran.err.lines().collect();
+    assert_eq!(lines.len(), requirements.len(), "{}", ran.err);
+    for (line, requirement) in lines.iter().zip(requirements) {
+        assert!(line.contains(&format!("\"{requirement}\"")), "{line}");
+        assert!(line.ends_with(THE_WAY_ON), "{line}");
+    }
+}
+
+#[test]
+fn apply_names_the_way_on_for_each_modified_requirement_that_changed() {
+    let repo = with_every_requirement_changed_after_the_start("apply-way-two", TWO_MODIFIED);
+    assert_a_line_with_the_way_on_for_each(
+        &repo,
+        ["The tool greets by name", "The tool greets a crowd"],
+    );
+}
+
+#[test]
+fn apply_names_the_way_on_for_a_removed_and_a_renamed_requirement_that_changed() {
+    let repo = with_every_requirement_changed_after_the_start(
+        "apply-way-gone",
+        ONE_REMOVED_AND_ONE_RENAMED,
+    );
+    assert_a_line_with_the_way_on_for_each(
+        &repo,
+        ["The tool greets in the morning", "The tool greets a crowd"],
+    );
+}
+
+#[test]
+fn apply_names_the_way_on_in_the_message_of_each_problem_in_json() {
+    let repo = with_every_requirement_changed_after_the_start("apply-way-json", TWO_MODIFIED);
+    let (code, printed) = repo.json(&["apply"]);
+    assert_eq!(code, 1);
+    assert_eq!(printed.problems.len(), 2);
+    for problem in &printed.problems {
+        assert_eq!(problem.kind, "requirement-changed");
+        assert!(problem.message.ends_with(THE_WAY_ON), "{}", problem.message);
+    }
+}
+
+#[test]
+fn apply_names_no_way_on_for_a_beginning_that_the_repository_does_not_hold() {
+    let repo = Repo::with_a_unit("apply-way-none");
+    repo.write(
+        "units/open/polite/base",
+        "0123456789abcdef0123456789abcdef01234567\n",
+    );
+    let (_, printed) = repo.json(&["apply"]);
+    assert_eq!(printed.problems.len(), 1);
+    assert_eq!(
+        printed.problems[0].message,
+        "the commit 0123456789abcdef0123456789abcdef01234567 that the unit began at is not in this repository"
+    );
+}
+
 #[test]
 fn apply_goes_on_when_a_requirement_it_does_not_touch_changed() {
     let repo = Repo::on_branch("apply-untouched", "feat/polite");
