@@ -1,6 +1,20 @@
 [
   {
     "requirement": "A model states the life of a unit",
+    "scenario": "A step that breaks a rule is refused in a run",
+    "kind": "test",
+    "path": "tests/model.rs",
+    "name": "the_model_as_built_refuses_what_breaks_a_rule_in_its_runs"
+  },
+  {
+    "requirement": "A model states the life of a unit",
+    "scenario": "The invariant is broken with one rule left out",
+    "kind": "test",
+    "path": "tests/model.rs",
+    "name": "a_model_with_one_rule_left_out_reaches_a_state_that_breaks_it_in_its_run"
+  },
+  {
+    "requirement": "A model states the life of a unit",
     "scenario": "The model keeps its four rules on the traces",
     "kind": "test",
     "path": "tests/commands/life.rs",
@@ -8,17 +22,10 @@
   },
   {
     "requirement": "A model states the life of a unit",
-    "scenario": "A step that breaks a rule is refused in a run",
+    "scenario": "The runs write, check and switch",
     "kind": "test",
     "path": "tests/model.rs",
     "name": "the_model_as_built_refuses_what_breaks_a_rule_in_its_runs"
-  },
-  {
-    "requirement": "The tool does what the model does",
-    "scenario": "The traces are replayed",
-    "kind": "test",
-    "path": "tests/commands/life.rs",
-    "name": "the_tool_does_what_the_model_of_the_life_of_a_unit_does"
   },
   {
     "requirement": "A model with one rule broken is refused",
@@ -28,11 +35,18 @@
     "name": "a_model_that_does_otherwise_fails_the_replay"
   },
   {
-    "requirement": "Every state of the model keeps the rules",
-    "scenario": "The search of the model as built",
+    "requirement": "A rebase in the model moves the beginning of a unit",
+    "scenario": "The runs of a rebase",
     "kind": "test",
     "path": "tests/model.rs",
-    "name": "the_search_of_every_state_passes_the_model_as_built_and_fails_each_with_one_rule_left_out"
+    "name": "the_model_as_built_moves_the_beginning_of_a_unit_in_its_runs_of_a_rebase"
+  },
+  {
+    "requirement": "A rebase in the model moves the beginning of a unit",
+    "scenario": "The traces hold a rebase",
+    "kind": "test",
+    "path": "tests/commands/life.rs",
+    "name": "the_tool_does_what_the_model_of_the_life_of_a_unit_does"
   },
   {
     "requirement": "A rule left out gives a counterexample",
@@ -49,29 +63,15 @@
     "name": "the_search_of_every_state_passes_the_model_as_built_and_fails_each_with_one_rule_left_out"
   },
   {
-    "requirement": "A model states the life of a unit",
-    "scenario": "The runs write, check and switch",
+    "requirement": "Every state of the model keeps the rules",
+    "scenario": "The search of the model as built",
     "kind": "test",
     "path": "tests/model.rs",
-    "name": "the_model_as_built_refuses_what_breaks_a_rule_in_its_runs"
+    "name": "the_search_of_every_state_passes_the_model_as_built_and_fails_each_with_one_rule_left_out"
   },
   {
-    "requirement": "A model states the life of a unit",
-    "scenario": "The invariant is broken with one rule left out",
-    "kind": "test",
-    "path": "tests/model.rs",
-    "name": "a_model_with_one_rule_left_out_reaches_a_state_that_breaks_it_in_its_run"
-  },
-  {
-    "requirement": "A rebase in the model moves the beginning of a unit",
-    "scenario": "The runs of a rebase",
-    "kind": "test",
-    "path": "tests/model.rs",
-    "name": "the_model_as_built_moves_the_beginning_of_a_unit_in_its_runs_of_a_rebase"
-  },
-  {
-    "requirement": "A rebase in the model moves the beginning of a unit",
-    "scenario": "The traces hold a rebase",
+    "requirement": "The tool does what the model does",
+    "scenario": "The traces are replayed",
     "kind": "test",
     "path": "tests/commands/life.rs",
     "name": "the_tool_does_what_the_model_of_the_life_of_a_unit_does"
