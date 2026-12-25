@@ -1,0 +1,92 @@
+## MODIFIED Requirements
+
+### Requirement: With --json a command prints one object
+
+With `--json`, a command prints one JSON object on the standard output and nothing else. The object holds `version`, `command`, `ok` and `problems`. Each problem holds its `kind`, `path`, `line`, `message`, and the `unit`, `spec` and `requirement` it is about. `check` adds every spec and every open unit as it read them, and each open unit holds the text of its proposal and of its design, or null for a document that the unit lacks or that is not text. `start` adds the unit it made, and `apply` adds the folder it filed the unit in and what it changed in each spec. `rebase` adds the unit with its `name`, its `path`, the commit `before` that it began at, or null when it held none, and the commit `base` that it begins at now. The fields that `start`, `check` and `apply` print are those of version 2.
+
+#### Scenario: Each command prints the version
+
+- **WHEN** `start`, `check`, `apply` or `rebase` runs with `--json`
+- **THEN** the standard output is one object whose `version` is 3 and whose `command` is the name of the command
+
+#### Scenario: A refusal in JSON
+
+- **WHEN** `spec-units apply --json` runs and no unit is open
+- **THEN** the object holds `ok` as false and one problem of the kind `no-open-unit`
+- **AND** the command ends with 1
+
+#### Scenario: The documents of an open unit
+
+- **WHEN** `spec-units check --json` runs and the open unit `polite` holds a proposal and a design
+- **THEN** the unit in the object holds `proposal` and `design`, each with the text of its file
+
+#### Scenario: A unit without a design
+
+- **WHEN** `spec-units check --json` runs and the open unit `polite` holds no `design.md`
+- **THEN** the unit in the object holds `design` as null, and `lacks` names a design
+
+#### Scenario: A document that is not text
+
+- **WHEN** `spec-units check --json` runs and `design.md` of the open unit `polite` holds bytes that are not UTF-8
+- **THEN** the unit in the object holds `design` as null, and the object holds one problem of the kind `document-unreadable` with the path of the file
+
+#### Scenario: A rebase in JSON
+
+- **WHEN** `spec-units rebase --json` runs with a commit that it takes, once on a unit that began at another commit and once on a unit without a file `base`
+- **THEN** the unit in each object holds `name`, `path` and the new commit as `base`, and `before` is the other commit in the first object and null in the second
+
+#### Scenario: The fields of the other commands
+
+- **WHEN** the fields that `start`, `check` and `apply` print with `--json` are compared with those that `tests/fields/version-2.txt` holds for each of them
+- **THEN** each command prints those fields, with those kinds of values, and no other field
+
+#### Scenario: The fields of a problem
+
+- **WHEN** `spec-units check --json` runs, and the delta of the unit `polite` for the spec `greeting` modifies, at its line 3, a requirement that the main spec lacks
+- **THEN** the object holds a problem with the `kind` `requirement-missing`, the `line` 3, the `unit` `polite`, the `spec` `greeting`, the name in `requirement`, and a text in `path` and in `message`
+
+#### Scenario: The specs in the object of check
+
+- **WHEN** `spec-units check --json` runs in a repository with a main spec
+- **THEN** `specs` holds an object with `name`, `path`, `purpose` and `requirements`, and each requirement in it holds `name`, `line`, `text` and `scenarios`
+
+#### Scenario: A unit without a proposal
+
+- **WHEN** `spec-units check --json` runs and the open unit holds no `proposal.md`
+- **THEN** the unit in the object holds `proposal` as null
+
+#### Scenario: A start in JSON
+
+- **WHEN** `spec-units start polite --json` makes the unit
+- **THEN** `unit` in the object holds `name`, `path`, `base` and `lacks`
+
+#### Scenario: An apply in JSON
+
+- **WHEN** `spec-units apply --json` files the unit `polite`
+- **THEN** `filed` in the object is the folder of `units/filed/` that holds the unit now
+- **AND** `specs` holds objects with `name`, `path`, `created`, `added`, `modified`, `removed` and `renamed`
+
+### Requirement: The fields of each version are held
+
+The repository holds, for each version of the JSON, a file with every field and the kind of its value. A change to a field of a version that is held fails the tests until the version is raised and a new file is added.
+
+#### Scenario: A field is renamed
+
+- **WHEN** a field of the JSON is renamed and the version stays 3
+- **THEN** the test that compares the fields with `tests/fields/version-3.txt` fails
+
+#### Scenario: A field is added, taken out or gets another kind
+
+- **WHEN** a command prints a new field, leaves a field out or gives a field another kind of value, and the version stays 3
+- **THEN** the test that compares the fields with `tests/fields/version-3.txt` fails
+
+#### Scenario: The version is raised without a file
+
+- **WHEN** the version is raised to 4 and the tests hold no file of fields for it
+- **THEN** the tests of the fields fail
+
+#### Scenario: The files of the versions
+
+- **WHEN** the files of fields that the tests hold are read
+- **THEN** there is one for each version from 1 to 3, and no two hold the same fields
+- **AND** the file of version 3 holds each field that the commands print, with the kind of its value
