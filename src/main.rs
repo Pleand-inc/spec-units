@@ -7,17 +7,20 @@ use spec_units::check::{check, Problem};
 use spec_units::day::{is_a_day, today};
 use spec_units::json::Json;
 use spec_units::output;
+use spec_units::rebase::rebase;
 use spec_units::start::start;
 
 const USAGE: &str = "usage:
   spec-units start <name> [--json]
   spec-units check [--json]
   spec-units apply [<name>] [--date <YYYY-MM-DD>] [--json]
+  spec-units rebase [<name>] --onto <commit> [--json]
   spec-units --version";
 
 struct Arguments {
     json: bool,
     date: Option<String>,
+    onto: Option<String>,
     names: Vec<String>,
 }
 
@@ -25,6 +28,7 @@ fn arguments_of(rest: &[String]) -> Result<Arguments, String> {
     let mut arguments = Arguments {
         json: false,
         date: None,
+        onto: None,
         names: Vec::new(),
     };
     let mut rest = rest.iter();
@@ -34,6 +38,13 @@ fn arguments_of(rest: &[String]) -> Result<Arguments, String> {
             "--date" => match rest.next() {
                 Some(day) if is_a_day(day) => arguments.date = Some(day.clone()),
                 _ => return Err("--date takes a day written as YYYY-MM-DD".to_string()),
+            },
+            "--onto" if arguments.onto.is_some() => {
+                return Err("--onto is given twice".to_string());
+            }
+            "--onto" => match rest.next() {
+                Some(commit) if !commit.starts_with('-') => arguments.onto = Some(commit.clone()),
+                _ => return Err("--onto takes a commit".to_string()),
             },
             option if option.starts_with("--") => {
                 return Err(format!("the option {option} is not known"));
@@ -155,18 +166,43 @@ fn said_by_apply(root: &Path, name: Option<&str>, day: &str) -> Said {
     }
 }
 
+fn said_by_rebase(root: &Path, name: Option<&str>, revision: &str) -> Said {
+    let outcome = rebase(root, name, revision);
+    let object = output::of_rebase(&outcome);
+    match outcome {
+        Ok(rebased) => Said {
+            object,
+            lines: output::lines_of_rebase(&rebased),
+            problems: Vec::new(),
+        },
+        Err(problems) => Said {
+            object,
+            lines: Vec::new(),
+            problems,
+        },
+    }
+}
+
 fn run(command: &str, arguments: &Arguments, root: &Path) -> ExitCode {
-    match (command, arguments.names.as_slice(), &arguments.date) {
-        ("start", [name], None) => finish(arguments.json, &said_by_start(root, name)),
-        ("check", [], None) => finish(arguments.json, &said_by_check(root)),
-        ("apply", names, date) if names.len() <= 1 => {
+    let names = arguments.names.as_slice();
+    match (command, names, &arguments.date, &arguments.onto) {
+        ("start", [name], None, None) => finish(arguments.json, &said_by_start(root, name)),
+        ("check", [], None, None) => finish(arguments.json, &said_by_check(root)),
+        ("apply", [] | [_], date, None) => {
             let day = date.clone().unwrap_or_else(today);
             let name = names.first().map(String::as_str);
             finish(arguments.json, &said_by_apply(root, name, &day))
         }
-        ("start", _, _) => misuse("start takes the name of one unit"),
-        ("check", _, _) => misuse("check takes no name and no day"),
-        ("apply", _, _) => misuse("apply takes the name of one unit at most"),
-        (other, _, _) => misuse(&format!("the command {other} is not known")),
+        ("rebase", [] | [_], None, Some(revision)) => {
+            let name = names.first().map(String::as_str);
+            finish(arguments.json, &said_by_rebase(root, name, revision))
+        }
+        ("start", _, _, _) => misuse("start takes the name of one unit"),
+        ("check", _, _, _) => misuse("check takes no name, no day and no commit"),
+        ("apply", _, _, _) => misuse("apply takes the name of one unit at most and no commit"),
+        ("rebase", _, _, _) => {
+            misuse("rebase takes a commit after --onto, the name of one unit at most and no day")
+        }
+        (other, _, _, _) => misuse(&format!("the command {other} is not known")),
     }
 }

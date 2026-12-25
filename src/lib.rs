@@ -5,5 +5,6 @@ pub mod git;
 pub mod json;
 pub mod output;
 pub mod plan;
+pub mod rebase;
 pub mod start;
 pub mod text;

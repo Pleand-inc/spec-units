@@ -3,15 +3,82 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, Stdio};
 
+use serde::de::IgnoredAny;
 use serde::Deserialize;
 use spec_units::output::VERSION;
 
 use crate::common::{Printed, Repo, DESIGN};
 
-const FIELDS: [(usize, &str); 2] = [
+const FIELDS_OF_VERSION_2: &str = include_str!("../fields/version-2.txt");
+const FIELDS: [(usize, &str); 3] = [
     (1, include_str!("../fields/version-1.txt")),
-    (2, include_str!("../fields/version-2.txt")),
+    (2, FIELDS_OF_VERSION_2),
+    (3, include_str!("../fields/version-3.txt")),
 ];
+
+#[derive(Deserialize)]
+struct RequirementPrinted {
+    name: String,
+    line: usize,
+    text: String,
+    scenarios: Vec<IgnoredAny>,
+}
+
+#[derive(Deserialize)]
+struct SpecPrinted {
+    name: String,
+    path: String,
+    purpose: Option<String>,
+    requirements: Vec<RequirementPrinted>,
+}
+
+#[derive(Deserialize)]
+struct CheckPrinted {
+    specs: Vec<SpecPrinted>,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct UnitStarted {
+    name: String,
+    path: String,
+    base: String,
+    lacks: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct StartPrinted {
+    unit: UnitStarted,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct SpecApplied {
+    name: String,
+    path: String,
+    created: bool,
+    added: usize,
+    modified: usize,
+    removed: usize,
+    renamed: usize,
+}
+
+#[derive(Deserialize)]
+struct ApplyPrinted {
+    filed: String,
+    specs: Vec<SpecApplied>,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct UnitRebased {
+    name: String,
+    path: String,
+    before: Option<String>,
+    base: String,
+}
+
+#[derive(Deserialize)]
+struct RebasePrinted {
+    unit: UnitRebased,
+}
 
 #[derive(Deserialize)]
 #[serde(from = "bool")]
@@ -118,6 +185,15 @@ fn outputs() -> Vec<(&'static str, String)> {
     repo.write("specs/greeting/spec.md", "# greeting\n");
     outputs.push(("check", repo.line_of_json(&["check"]).1));
     outputs.push(("apply", repo.line_of_json(&["apply"]).1));
+
+    let rebase = ["rebase", "--onto", "HEAD"];
+    outputs.push(("rebase", repo.line_of_json(&rebase).1));
+    outputs.push(("rebase", repo.line_of_json(&rebase).1));
+    repo.commit("the unit");
+    outputs.push(("rebase", repo.line_of_json(&rebase).1));
+
+    let repo = Repo::on_branch("json-no-unit", "feat/polite");
+    outputs.push(("rebase", repo.line_of_json(&rebase).1));
     outputs
 }
 
@@ -154,6 +230,17 @@ fn the_fields_of_this_version_are_the_fields_held_for_it() {
         now == held,
         "the fields changed and the version {VERSION} did not; the fields now:\n{now}"
     );
+}
+
+#[test]
+fn start_check_and_apply_print_the_fields_of_version_2() {
+    let now = fields_now();
+    let of_the_three: Vec<&str> = now
+        .lines()
+        .filter(|field| !field.starts_with("rebase"))
+        .collect();
+    let held: Vec<&str> = FIELDS_OF_VERSION_2.lines().collect();
+    assert_eq!(of_the_three, held);
 }
 
 #[test]
@@ -203,6 +290,127 @@ fn check_prints_null_for_a_document_that_the_unit_lacks() {
         Some("# Polite\n\nGreet with a title.\n")
     );
     assert_eq!(unit.lacks, ["a design"]);
+}
+
+#[test]
+fn check_prints_null_for_a_proposal_that_the_unit_lacks() {
+    let repo = Repo::with_a_unit("json-no-proposal");
+    repo.remove("units/open/polite/proposal.md");
+    let (code, line) = repo.line_of_json(&["check"]);
+    assert_eq!(code, 1);
+    assert!(line.contains("\"proposal\":null"), "{line}");
+}
+
+#[test]
+fn check_prints_where_a_problem_is_and_what_it_is_about() {
+    let repo = Repo::with_a_unit("json-problem");
+    repo.write(
+        "units/open/polite/specs/greeting/spec.md",
+        "## MODIFIED Requirements\n\n### Requirement: The tool greets nobody\n\nIt does.\n\n#### Scenario: Nobody is there\n\n- **WHEN** nobody is there\n- **THEN** the tool prints nothing\n",
+    );
+    let (_, printed) = repo.json(&["check"]);
+    assert_eq!(printed.problems.len(), 1);
+    let problem = &printed.problems[0];
+    assert_eq!(problem.kind, "requirement-missing");
+    assert_eq!(problem.path, "units/open/polite/specs/greeting/spec.md");
+    assert_eq!(problem.line, Some(3));
+    assert_eq!(problem.unit.as_deref(), Some("polite"));
+    assert_eq!(problem.spec.as_deref(), Some("greeting"));
+    assert_eq!(
+        problem.requirement.as_deref(),
+        Some("The tool greets nobody")
+    );
+    assert_ne!(problem.message, "");
+}
+
+#[test]
+fn check_prints_a_main_spec_with_its_requirements() {
+    let repo = Repo::on_branch("json-spec", "feat/polite");
+    let (_, line) = repo.line_of_json(&["check"]);
+    let printed: CheckPrinted = serde_json::from_str(&line).unwrap();
+    assert_eq!(printed.specs.len(), 1);
+    let spec = &printed.specs[0];
+    assert_eq!(spec.name, "greeting");
+    assert_eq!(spec.path, "specs/greeting/spec.md");
+    assert_eq!(spec.purpose.as_deref(), Some("The tool greets a person."));
+    assert_eq!(spec.requirements.len(), 3);
+    let first = &spec.requirements[0];
+    assert_eq!(first.name, "The tool greets by name");
+    assert_eq!(first.line, 9);
+    assert_eq!(first.text, "The tool prints the name of the person.");
+    assert_eq!(first.scenarios.len(), 1);
+}
+
+#[test]
+fn start_prints_the_unit_that_it_made() {
+    let repo = Repo::on_branch("json-started", "feat/polite");
+    let (_, line) = repo.line_of_json(&["start", "polite"]);
+    let printed: StartPrinted = serde_json::from_str(&line).unwrap();
+    assert_eq!(
+        printed.unit,
+        UnitStarted {
+            name: "polite".to_string(),
+            path: "units/open/polite".to_string(),
+            base: repo.git(&["rev-parse", "HEAD"]),
+            lacks: ["a proposal", "a design", "a spec delta"]
+                .map(str::to_string)
+                .to_vec(),
+        }
+    );
+}
+
+#[test]
+fn apply_prints_the_folder_of_the_unit_and_what_it_changed_in_each_spec() {
+    let repo = Repo::with_a_unit("json-applied");
+    let (_, line) = repo.line_of_json(&["apply", "--date", "2026-12-11"]);
+    let printed: ApplyPrinted = serde_json::from_str(&line).unwrap();
+    assert_eq!(printed.filed, "units/filed/2026-12-11-polite");
+    assert!(repo.holds(&printed.filed));
+    assert_eq!(
+        printed.specs,
+        [
+            SpecApplied {
+                name: "farewell".to_string(),
+                path: "specs/farewell/spec.md".to_string(),
+                created: true,
+                added: 1,
+                modified: 0,
+                removed: 0,
+                renamed: 0,
+            },
+            SpecApplied {
+                name: "greeting".to_string(),
+                path: "specs/greeting/spec.md".to_string(),
+                created: false,
+                added: 1,
+                modified: 1,
+                removed: 1,
+                renamed: 1,
+            },
+        ]
+    );
+}
+
+#[test]
+fn rebase_prints_the_commit_before_and_null_for_a_unit_that_held_none() {
+    let repo = Repo::with_a_unit("json-rebased");
+    let first = repo.git(&["rev-parse", "HEAD"]);
+    repo.git(&["commit", "--quiet", "--allow-empty", "--message", "more"]);
+    let second = repo.git(&["rev-parse", "HEAD"]);
+    let rebased = || {
+        let (_, line) = repo.line_of_json(&["rebase", "--onto", "HEAD"]);
+        let printed: RebasePrinted = serde_json::from_str(&line).unwrap();
+        printed.unit
+    };
+    let from = |before: Option<String>| UnitRebased {
+        name: "polite".to_string(),
+        path: "units/open/polite".to_string(),
+        before,
+        base: second.clone(),
+    };
+    assert_eq!(rebased(), from(Some(first)));
+    repo.remove("units/open/polite/base");
+    assert_eq!(rebased(), from(None));
 }
 
 #[test]

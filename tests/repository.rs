@@ -1004,7 +1004,7 @@ fn the_binary_of_the_commands_names_the_modules_of_its_tests_and_of_the_helpers(
         .collect();
     assert_eq!(
         modules,
-        ["apply;", "check;", "common;", "json;", "life;", "start;"]
+        ["apply;", "check;", "common;", "json;", "life;", "rebase;", "start;"]
     );
 }
 
