@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::check::{check, DeltaRead, Problem, UnitRead, BASE, FILED, OPEN, SPECS, SPEC_FILE};
+use crate::check::{check, DeltaRead, Problem, BASE, FILED, OPEN, SPECS, SPEC_FILE};
 use crate::git;
 use crate::plan::applied;
 use crate::text::{printed, spec_of, Delta, Spec};
@@ -131,8 +131,11 @@ fn undo(done: Vec<Undo>) -> Vec<String> {
     failures
 }
 
-fn the_one_open(units: Vec<UnitRead>) -> Result<UnitRead, Vec<Problem>> {
-    let names: Vec<String> = units.iter().map(|unit| unit.name.clone()).collect();
+fn the_one_open<Unit>(
+    units: Vec<Unit>,
+    name_of: impl Fn(&Unit) -> &str,
+) -> Result<Unit, Vec<Problem>> {
+    let names: Vec<String> = units.iter().map(|unit| name_of(unit).to_string()).collect();
     let mut units = units.into_iter();
     match (units.next(), units.next()) {
         (Some(unit), None) => Ok(unit),
@@ -145,20 +148,24 @@ fn the_one_open(units: Vec<UnitRead>) -> Result<UnitRead, Vec<Problem>> {
             "several-open-units",
             OPEN,
             format!(
-                "several units are open here ({}), so name the one to apply",
+                "several units are open here ({}), so name one of them after the command",
                 names.join(", ")
             ),
         )]),
     }
 }
 
-fn chosen(units: Vec<UnitRead>, name: Option<&str>) -> Result<UnitRead, Vec<Problem>> {
+pub fn chosen<Unit>(
+    units: Vec<Unit>,
+    name: Option<&str>,
+    name_of: impl Fn(&Unit) -> &str,
+) -> Result<Unit, Vec<Problem>> {
     let Some(name) = name else {
-        return the_one_open(units);
+        return the_one_open(units, name_of);
     };
     units
         .into_iter()
-        .find(|unit| unit.name == name)
+        .find(|unit| name_of(unit) == name)
         .ok_or_else(|| {
             vec![Problem::at(
                 "no-such-unit",
@@ -235,7 +242,7 @@ pub fn change_of(root: &Path, name: Option<&str>, date: &str) -> Result<Change, 
             format!("the specs and the units cannot be read: {error}"),
         )]
     })?;
-    let unit = chosen(report.units, name)?;
+    let unit = chosen(report.units, name, |unit| &unit.name)?;
     if !report.problems.is_empty() {
         return Err(report.problems);
     }
@@ -267,8 +274,8 @@ pub fn change_of(root: &Path, name: Option<&str>, date: &str) -> Result<Change, 
                     "requirement-changed",
                     &read.path,
                     format!(
-                        "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}",
-                        read.spec
+                        "the requirement \"{requirement}\" of the spec {} changed after the unit began at {base}: write the delta again on the text of the main spec, then run `spec-units rebase {} --onto <commit>` with a commit of the base branch that holds that text",
+                        read.spec, unit.name
                     ),
                 )
                 .of_unit(&unit.name)

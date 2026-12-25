@@ -95,6 +95,20 @@ module unitLife {
     last' = { command: "drift", name: "", part: "", accepted: true },
   }
 
+  action rebase(name: str): bool = {
+    val accepted = name.in(open.keys())
+    all {
+      changed' = if (accepted) changed.exclude(Set(name)) else changed,
+      open' = open,
+      branch' = branch,
+      filed' = filed,
+      startedOnShared' = startedOnShared,
+      appliedUnchecked' = appliedUnchecked,
+      appliedChanged' = appliedChanged,
+      last' = { command: "rebase", name: name, part: "", accepted: accepted },
+    }
+  }
+
   action switch(other: str): bool = all {
     other != branch,
     branch' = other,
@@ -153,6 +167,8 @@ module unitLife {
     nondet part = ERASED.oneOf()
     erase(name, part),
     drift,
+    nondet name = NAMES.oneOf()
+    rebase(name),
     nondet other = BRANCHES.oneOf()
     switch(other),
     check,
@@ -218,6 +234,26 @@ module asBuilt {
     oneChanged
       .then(apply("first"))
       .expect(not(last.accepted) and filed == Set() and safe)
+
+  run changedUnitIsAppliedAfterItsRebaseTest =
+    oneChanged
+      .then(rebase("first"))
+      .expect(last.accepted and safe)
+      .then(apply("first"))
+      .expect(last.accepted and filed == Set("first") and safe)
+
+  run unitChangedAfterItsRebaseIsNotAppliedTest =
+    oneChanged
+      .then(rebase("first"))
+      .expect(last.accepted and safe)
+      .then(drift)
+      .then(apply("first"))
+      .expect(not(last.accepted) and filed == Set() and safe)
+
+  run rebaseWithNoOpenUnitIsRefusedTest =
+    init
+      .then(rebase("first"))
+      .expect(not(last.accepted) and open.keys() == Set() and safe)
 }
 
 module secondStartTaken {

@@ -100,8 +100,18 @@ pub struct Report {
     pub problems: Vec<Problem>,
 }
 
-pub fn folders_in(folder: &Path) -> io::Result<Vec<String>> {
+fn folders_in(folder: &Path) -> io::Result<Vec<String>> {
     names_in(folder, true)
+}
+
+pub fn open_units(root: &Path) -> Result<Vec<String>, Vec<Problem>> {
+    folders_in(&root.join(OPEN)).map_err(|error| {
+        vec![Problem::at(
+            "unreadable",
+            OPEN,
+            format!("the open units cannot be read: {error}"),
+        )]
+    })
 }
 
 fn files_in(folder: &Path) -> io::Result<Vec<String>> {
@@ -167,6 +177,13 @@ pub fn base_of(text: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+#[must_use]
+pub fn base_in(folder: &Path) -> Option<String> {
+    fs::read_to_string(folder.join(BASE))
+        .ok()
+        .and_then(|text| base_of(&text))
 }
 
 fn read_specs(root: &Path, problems: &mut Vec<Problem>) -> io::Result<Vec<SpecRead>> {
@@ -326,9 +343,7 @@ impl UnitBeingRead {
     }
 
     fn base(&mut self) -> Option<String> {
-        let base = fs::read_to_string(self.folder.join(BASE))
-            .ok()
-            .and_then(|text| base_of(&text));
+        let base = base_in(&self.folder);
         if base.is_none() {
             let name = &self.name;
             self.problems.push(

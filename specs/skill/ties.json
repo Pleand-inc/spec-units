@@ -40,5 +40,12 @@
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_skill_says_what_the_review_looks_for_and_what_the_design_holds_of_it"
+  },
+  {
+    "requirement": "The skill says when a unit gets a new base",
+    "scenario": "The skill is read for the new base",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_says_when_a_unit_gets_a_new_base"
   }
 ]

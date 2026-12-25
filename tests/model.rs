@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
@@ -8,6 +10,11 @@ const WITH_ONE_RULE_LEFT_OUT: [(&str, &str); 4] = [
     ("sharedBranchTaken", "startOnASharedBranchIsTakenTest"),
     ("uncheckedApplied", "unitThatFailsTheCheckIsAppliedTest"),
     ("changedApplied", "unitWhoseRequirementChangedIsAppliedTest"),
+];
+const RUNS_OF_A_REBASE: [&str; 3] = [
+    "changedUnitIsAppliedAfterItsRebaseTest",
+    "unitChangedAfterItsRebaseIsNotAppliedTest",
+    "rebaseWithNoOpenUnitIsRefusedTest",
 ];
 const RUNS_OF_THE_MODEL_AS_BUILT: [&str; 6] = [
     "wholeUnitIsAppliedTest",
@@ -51,9 +58,9 @@ fn printed_by(output: &Output) -> String {
     )
 }
 
-fn runs_of(module: &str) -> Output {
+fn runs_of(label: &str, module: &str) -> Output {
     quint(
-        &format!("runs-{module}"),
+        &format!("runs-{label}"),
         &["test", MODEL, "--main", module, "--backend", "typescript"],
     )
 }
@@ -74,20 +81,29 @@ fn every_state_of(module: &str) -> Output {
     )
 }
 
-#[test]
-fn the_model_as_built_refuses_what_breaks_a_rule_in_its_runs() {
-    let output = runs_of("asBuilt");
+fn assert_the_model_as_built_passes(label: &str, runs: &[&str]) {
+    let output = runs_of(label, "asBuilt");
     let printed = printed_by(&output);
     assert!(output.status.success(), "{printed}");
-    for run in RUNS_OF_THE_MODEL_AS_BUILT {
+    for run in runs {
         assert!(printed.contains(&format!("ok {run}")), "{run}:\n{printed}");
     }
 }
 
 #[test]
+fn the_model_as_built_refuses_what_breaks_a_rule_in_its_runs() {
+    assert_the_model_as_built_passes("rules", &RUNS_OF_THE_MODEL_AS_BUILT);
+}
+
+#[test]
+fn the_model_as_built_moves_the_beginning_of_a_unit_in_its_runs_of_a_rebase() {
+    assert_the_model_as_built_passes("rebases", &RUNS_OF_A_REBASE);
+}
+
+#[test]
 fn a_model_with_one_rule_left_out_reaches_a_state_that_breaks_it_in_its_run() {
     for (module, run) in WITH_ONE_RULE_LEFT_OUT {
-        let output = runs_of(module);
+        let output = runs_of(module, module);
         let printed = printed_by(&output);
         assert!(output.status.success(), "{module}:\n{printed}");
         assert!(

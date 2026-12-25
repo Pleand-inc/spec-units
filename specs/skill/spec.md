@@ -55,3 +55,12 @@ The skill says that the scenarios of a unit are reviewed in step 2, after the de
 
 - **WHEN** the section on the files of the skill is read
 - **THEN** it holds the two things that the review looks for, the sentence that the design holds what was found under `## Scenario review`, the form `Ended: 2026-12-17T09:09:41Z` as the time in UTC at which the review ended, the sentence that the line is written when the review was made, and the sentence on a requirement that changes after the review
+
+### Requirement: The skill says when a unit gets a new base
+
+The skill says that `spec-units rebase --onto <commit>` is run when the work branch took in its base branch, by a rebase or by a merge, and a requirement that a delta modifies, removes or renames changed there. It says that the delta is written again on the new text of the main spec before the command is run, and that the commit is one of the base branch and not one of the work branch.
+
+#### Scenario: The skill is read for the new base
+
+- **WHEN** the part of the skill that names `spec-units rebase --onto <commit>` is read
+- **THEN** it names the rebase and the merge that bring in the change of a requirement that a delta modifies, removes or renames, the writing of the delta before the command, and a commit of the base branch and not of the work branch

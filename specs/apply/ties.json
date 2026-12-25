@@ -1,5 +1,54 @@
 [
   {
+    "requirement": "Apply changes every file or none",
+    "scenario": "A write fails in the middle",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_changes_no_file_when_it_fails_in_the_middle"
+  },
+  {
+    "requirement": "Apply changes every file or none",
+    "scenario": "The filed folder exists",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_when_the_filed_folder_exists"
+  },
+  {
+    "requirement": "Apply refuses a requirement that changed after the unit began",
+    "scenario": "A touched requirement changed",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_when_a_requirement_it_touches_changed_after_the_unit_began"
+  },
+  {
+    "requirement": "Apply refuses a requirement that changed after the unit began",
+    "scenario": "An untouched requirement changed",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_goes_on_when_a_requirement_it_does_not_touch_changed"
+  },
+  {
+    "requirement": "Apply refuses a requirement that changed after the unit began",
+    "scenario": "The commit of the beginning is not there",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_a_unit_whose_beginning_it_cannot_find"
+  },
+  {
+    "requirement": "Apply refuses what check fails",
+    "scenario": "The unit lacks a design",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_a_unit_that_check_fails_and_prints_what_check_printed"
+  },
+  {
+    "requirement": "Apply takes one name at most and a day it reads",
+    "scenario": "The day is not a day",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_when_no_unit_is_open_or_the_name_is_of_none"
+  },
+  {
     "requirement": "Apply writes the deltas and files the unit",
     "scenario": "A unit is applied",
     "kind": "test",
@@ -28,52 +77,31 @@
     "name": "apply_refuses_when_no_unit_is_open_or_the_name_is_of_none"
   },
   {
-    "requirement": "Apply refuses what check fails",
-    "scenario": "The unit lacks a design",
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "A removed and a renamed requirement changed",
     "kind": "test",
     "path": "tests/commands/apply.rs",
-    "name": "apply_refuses_a_unit_that_check_fails_and_prints_what_check_printed"
+    "name": "apply_names_the_way_on_for_a_removed_and_a_renamed_requirement_that_changed"
   },
   {
-    "requirement": "Apply refuses a requirement that changed after the unit began",
-    "scenario": "A touched requirement changed",
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "The commit in the base is not in the repository",
     "kind": "test",
     "path": "tests/commands/apply.rs",
-    "name": "apply_refuses_when_a_requirement_it_touches_changed_after_the_unit_began"
+    "name": "apply_names_no_way_on_for_a_beginning_that_the_repository_does_not_hold"
   },
   {
-    "requirement": "Apply refuses a requirement that changed after the unit began",
-    "scenario": "An untouched requirement changed",
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "The refusal in JSON",
     "kind": "test",
     "path": "tests/commands/apply.rs",
-    "name": "apply_goes_on_when_a_requirement_it_does_not_touch_changed"
+    "name": "apply_names_the_way_on_in_the_message_of_each_problem_in_json"
   },
   {
-    "requirement": "Apply refuses a requirement that changed after the unit began",
-    "scenario": "The commit of the beginning is not there",
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "Two requirements changed",
     "kind": "test",
     "path": "tests/commands/apply.rs",
-    "name": "apply_refuses_a_unit_whose_beginning_it_cannot_find"
-  },
-  {
-    "requirement": "Apply changes every file or none",
-    "scenario": "A write fails in the middle",
-    "kind": "test",
-    "path": "tests/commands/apply.rs",
-    "name": "apply_changes_no_file_when_it_fails_in_the_middle"
-  },
-  {
-    "requirement": "Apply changes every file or none",
-    "scenario": "The filed folder exists",
-    "kind": "test",
-    "path": "tests/commands/apply.rs",
-    "name": "apply_refuses_when_the_filed_folder_exists"
-  },
-  {
-    "requirement": "Apply takes one name at most and a day it reads",
-    "scenario": "The day is not a day",
-    "kind": "test",
-    "path": "tests/commands/apply.rs",
-    "name": "apply_refuses_when_no_unit_is_open_or_the_name_is_of_none"
+    "name": "apply_names_the_way_on_for_each_modified_requirement_that_changed"
   }
 ]

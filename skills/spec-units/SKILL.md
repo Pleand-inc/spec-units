@@ -11,6 +11,8 @@ The folder of a unit is made by `spec-units start <name>`, and in no other way. 
 
 `spec-units check` says what a unit lacks and where a delta does not fit the main spec. `spec-units apply` writes the deltas into the main specs and files the unit under `units/filed/`. Its commit is the last one of the branch before the merge.
 
+When the work branch took in its base branch, by a rebase or by a merge, and a requirement that a delta modifies, removes or renames changed there, write the delta again on the new text of the main spec, and then run `spec-units rebase --onto <commit>`, which writes the commit into `base`. The commit is one of the base branch that holds the new text, and not one of the work branch.
+
 A session takes 12 steps in four stages. It takes the stage that the work is at.
 
 ## Propose

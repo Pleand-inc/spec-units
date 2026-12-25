@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::check::{folders_in, Problem, BASE, OPEN};
+use crate::check::{open_units, Problem, BASE, OPEN};
 use crate::git;
 
 pub const SHARED_BRANCHES: [&str; 2] = ["develop", "main"];
@@ -71,13 +71,7 @@ pub fn start(root: &Path, name: &str) -> Result<Started, Vec<Problem>> {
         Some(_) => {}
     }
 
-    let open = folders_in(&root.join(OPEN)).map_err(|error| {
-        vec![Problem::at(
-            "unreadable",
-            OPEN,
-            format!("the open units cannot be read: {error}"),
-        )]
-    })?;
+    let open = open_units(root)?;
     if open.iter().any(|unit| unit == name) {
         problems.push(
             Problem::at(
