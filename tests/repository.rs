@@ -111,6 +111,50 @@ fn the_skill_says_what_the_review_looks_for_and_what_the_design_holds_of_it() {
     }
 }
 
+fn paragraph_that_holds(text: &str, part: &str) -> String {
+    text.split("\n\n")
+        .find(|paragraph| paragraph.contains(part))
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn the_skill_says_when_a_unit_gets_a_new_base() {
+    let command = "`spec-units rebase --onto <commit>`";
+    let paragraph = paragraph_that_holds(&skill(), command);
+    let (before, after) = paragraph.split_once(command).unwrap();
+    for part in [
+        "the work branch took in its base branch, by a rebase or by a merge",
+        "a requirement that a delta modifies, removes or renames changed there",
+        "write the delta again on the new text of the main spec",
+    ] {
+        assert!(before.contains(part), "{part}: {before}");
+    }
+    assert!(
+        after.contains(
+            "The commit is one of the base branch that holds the new text, and not one of the work branch."
+        ),
+        "{after}"
+    );
+}
+
+#[test]
+fn the_readme_lists_the_command_that_gives_a_new_base_and_says_when_it_is_run() {
+    let section = section_of_the_readme("## Commands");
+    assert!(section
+        .lines()
+        .any(|line| line == "spec-units rebase [<name>] --onto <commit>"));
+    let paragraph = paragraph_that_holds(&section, "`rebase` ");
+    for part in [
+        "`rebase` writes a new commit into `base`",
+        "a delta was written again on a requirement that the base branch changed",
+        "a commit of the base branch",
+        "refuses a revision that names no commit, a commit that is not reachable from `HEAD` and a commit that holds the folder of the unit",
+    ] {
+        assert!(paragraph.contains(part), "{part}: {paragraph}");
+    }
+}
+
 fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
     let Ok(entries) = fs::read_dir(folder) else {
         return;
