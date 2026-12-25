@@ -548,5 +548,12 @@
     "scenario": "The workflows as committed",
     "kind": "reading",
     "path": ".github/workflows/check.yml"
+  },
+  {
+    "requirement": "The readme says when a unit gets a new base",
+    "scenario": "The section on the commands is read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_lists_the_command_that_gives_a_new_base_and_says_when_it_is_run"
   }
 ]

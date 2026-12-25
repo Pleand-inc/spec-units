@@ -47,5 +47,33 @@
     "kind": "test",
     "path": "tests/model.rs",
     "name": "the_search_of_every_state_passes_the_model_as_built_and_fails_each_with_one_rule_left_out"
+  },
+  {
+    "requirement": "A model states the life of a unit",
+    "scenario": "The runs write, check and switch",
+    "kind": "test",
+    "path": "tests/model.rs",
+    "name": "the_model_as_built_refuses_what_breaks_a_rule_in_its_runs"
+  },
+  {
+    "requirement": "A model states the life of a unit",
+    "scenario": "The invariant is broken with one rule left out",
+    "kind": "test",
+    "path": "tests/model.rs",
+    "name": "a_model_with_one_rule_left_out_reaches_a_state_that_breaks_it_in_its_run"
+  },
+  {
+    "requirement": "A rebase in the model moves the beginning of a unit",
+    "scenario": "The runs of a rebase",
+    "kind": "test",
+    "path": "tests/model.rs",
+    "name": "the_model_as_built_moves_the_beginning_of_a_unit_in_its_runs_of_a_rebase"
+  },
+  {
+    "requirement": "A rebase in the model moves the beginning of a unit",
+    "scenario": "The traces hold a rebase",
+    "kind": "test",
+    "path": "tests/commands/life.rs",
+    "name": "the_tool_does_what_the_model_of_the_life_of_a_unit_does"
   }
 ]

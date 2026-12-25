@@ -75,5 +75,33 @@
     "kind": "test",
     "path": "tests/commands/apply.rs",
     "name": "apply_refuses_when_no_unit_is_open_or_the_name_is_of_none"
+  },
+  {
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "Two requirements changed",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_names_the_way_on_for_each_modified_requirement_that_changed"
+  },
+  {
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "A removed and a renamed requirement changed",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_names_the_way_on_for_a_removed_and_a_renamed_requirement_that_changed"
+  },
+  {
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "The refusal in JSON",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_names_the_way_on_in_the_message_of_each_problem_in_json"
+  },
+  {
+    "requirement": "The refusal of a changed requirement names the way on",
+    "scenario": "The commit in the base is not in the repository",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_names_no_way_on_for_a_beginning_that_the_repository_does_not_hold"
   }
 ]

@@ -1,0 +1,142 @@
+[
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "The base branch was merged into the work branch",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_writes_the_commit_of_the_merged_develop_into_the_base_alone"
+  },
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "The commit is named in another way",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_writes_the_full_hash_of_a_commit_named_in_another_way"
+  },
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "The unit is applied after its rebase",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "apply_takes_a_unit_whose_delta_was_written_again_before_its_rebase"
+  },
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "A requirement changed again after the rebase",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "apply_refuses_a_requirement_that_changed_again_after_the_rebase"
+  },
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "The commit of the beginning is not there",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_names_a_commit_before_that_the_repository_does_not_hold"
+  },
+  {
+    "requirement": "Rebase writes the commit that a unit begins at",
+    "scenario": "The base holds no commit",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_says_that_a_unit_held_no_commit_before"
+  },
+  {
+    "requirement": "Rebase refuses a commit that a unit cannot begin at",
+    "scenario": "The revision names no commit",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_refuses_a_revision_that_names_no_commit"
+  },
+  {
+    "requirement": "Rebase refuses a commit that a unit cannot begin at",
+    "scenario": "The base branch was not taken in",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_refuses_a_commit_that_the_branch_did_not_take_in"
+  },
+  {
+    "requirement": "Rebase refuses a commit that a unit cannot begin at",
+    "scenario": "The commit holds the unit",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_refuses_a_commit_that_holds_the_unit"
+  },
+  {
+    "requirement": "Rebase refuses a commit that a unit cannot begin at",
+    "scenario": "The refusals in JSON",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "each_refusal_of_a_commit_has_its_kind_in_json_and_no_unit"
+  },
+  {
+    "requirement": "Rebase refuses a commit that a unit cannot begin at",
+    "scenario": "A commit of the work branch from before the unit was committed",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_takes_a_commit_of_the_work_branch_from_before_the_unit_was_committed"
+  },
+  {
+    "requirement": "Rebase takes its unit as apply does",
+    "scenario": "One unit is open and none is named",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_writes_the_commit_of_the_merged_develop_into_the_base_alone"
+  },
+  {
+    "requirement": "Rebase takes its unit as apply does",
+    "scenario": "One of several units is named",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_takes_the_unit_that_is_named_among_several"
+  },
+  {
+    "requirement": "Rebase takes its unit as apply does",
+    "scenario": "Several units are open and none is named",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_names_the_units_when_several_are_open_and_none_is_named"
+  },
+  {
+    "requirement": "Rebase takes its unit as apply does",
+    "scenario": "No unit is open",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_refuses_when_no_unit_is_open"
+  },
+  {
+    "requirement": "Rebase takes its unit as apply does",
+    "scenario": "The name is of no open unit",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_refuses_the_name_of_no_open_unit"
+  },
+  {
+    "requirement": "Rebase does not judge the unit",
+    "scenario": "The delta was left on the old text",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_says_nothing_of_a_delta_that_was_left_on_the_old_text"
+  },
+  {
+    "requirement": "Rebase does not judge the unit",
+    "scenario": "The check fails the unit",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_takes_a_unit_that_check_fails"
+  },
+  {
+    "requirement": "Rebase takes one commit and one name at most",
+    "scenario": "Rebase is called wrongly",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "rebase_takes_one_commit_and_one_name_at_most"
+  },
+  {
+    "requirement": "Rebase takes one commit and one name at most",
+    "scenario": "Another command gets the option",
+    "kind": "test",
+    "path": "tests/commands/rebase.rs",
+    "name": "no_other_command_takes_the_commit_of_a_rebase"
+  }
+]
