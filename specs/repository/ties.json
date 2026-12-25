@@ -1,43 +1,64 @@
 [
   {
-    "requirement": "The repository is offered under two licences",
-    "scenario": "The licences are read",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_repository_is_offered_under_two_licences"
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "A push that changes the release",
+    "kind": "reading",
+    "path": ".github/workflows/keep-the-tools.yml"
   },
   {
-    "requirement": "The repository keeps its own specs with the tool",
-    "scenario": "The tool checks its own repository",
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The events of the workflow that keeps the tools",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_repository_passes_its_own_check"
+    "name": "the_workflow_of_the_tools_starts_on_a_push_to_develop_that_changes_a_workflow"
   },
   {
-    "requirement": "The specs of the repository are in plain wording",
-    "scenario": "The specs are read for the two words",
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The permissions, the secrets and the actions of the workflow that keeps the tools",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_specs_of_the_repository_are_in_plain_wording"
+    "name": "the_workflow_of_the_tools_reads_contents_alone_names_no_secret_and_names_actions_by_hash"
   },
   {
-    "requirement": "The repository builds from its lock file",
-    "scenario": "A clone is built",
-    "kind": "none"
-  },
-  {
-    "requirement": "The repository builds from its lock file",
-    "scenario": "The dependencies are read",
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The release that it builds",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_binary_depends_on_the_core_alone"
+    "name": "the_workflow_of_the_tools_reads_the_release_from_the_workflow_of_pull_requests"
   },
   {
-    "requirement": "The source holds no comment",
-    "scenario": "The source is searched for comments",
+    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
+    "scenario": "The steps of the workflow that keeps the tools",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_source_holds_no_comment"
+    "name": "the_workflow_of_the_tools_runs_on_linux_on_x86_64_and_saves_in_its_last_step"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A binary of another release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_binary_of_another_release_is_built_with_the_release_of_the_workflow"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A run whose cache holds the release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_binary_of_the_release_is_not_built_again"
+  },
+  {
+    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
+    "scenario": "A run without the cache",
+    "kind": "reading",
+    "path": ".github/workflows/check.yml"
+  },
+  {
+    "requirement": "Each pull request is built, checked and tested",
+    "scenario": "A command ends with another number",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_lets_no_step_fail_without_failing_the_run"
   },
   {
     "requirement": "Each pull request is built, checked and tested",
@@ -48,11 +69,6 @@
   },
   {
     "requirement": "Each pull request is built, checked and tested",
-    "scenario": "The commit that the run takes",
-    "kind": "none"
-  },
-  {
-    "requirement": "Each pull request is built, checked and tested",
     "scenario": "The commands of the run",
     "kind": "test",
     "path": "tests/repository.rs",
@@ -60,146 +76,20 @@
   },
   {
     "requirement": "Each pull request is built, checked and tested",
-    "scenario": "The three commands end with 0",
+    "scenario": "The commit that the run takes",
     "kind": "none"
   },
   {
     "requirement": "Each pull request is built, checked and tested",
-    "scenario": "A command ends with another number",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_lets_no_step_fail_without_failing_the_run"
-  },
-  {
-    "requirement": "The run leaves no test out",
-    "scenario": "The command that runs the tests",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_runs_the_build_the_check_and_the_tests_in_that_order"
-  },
-  {
-    "requirement": "The run leaves no test out",
-    "scenario": "The tools before the tests",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_puts_the_tools_on_the_runner_before_the_tests"
-  },
-  {
-    "requirement": "The run leaves no test out",
-    "scenario": "The tests of the replay, of the model and of the proof",
+    "scenario": "The three commands end with 0",
     "kind": "none"
   },
   {
-    "requirement": "The workflow names the release of each tool",
-    "scenario": "The releases of the tools",
+    "requirement": "The readme names no command that installs a tool of the tests",
+    "scenario": "The readme is searched for a command that installs a tool",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_names_one_whole_release_of_each_tool"
-  },
-  {
-    "requirement": "The workflow names the release of each tool",
-    "scenario": "A line of releases",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_names_one_whole_release_of_each_tool"
-  },
-  {
-    "requirement": "The workflow names the release of each tool",
-    "scenario": "The releases on the runner",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "one_step_compares_each_release_that_the_workflow_names_with_the_tool_on_the_runner"
-  },
-  {
-    "requirement": "The workflow names the release of each tool",
-    "scenario": "The release of anneal in the readme and in the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_installs_the_release_of_anneal_that_the_readme_names"
-  },
-  {
-    "requirement": "The workflow names the release of each tool",
-    "scenario": "The toolchain of anneal",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_runs_the_setup_that_the_readme_names_before_the_tests"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "A pull request from a fork",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "A pull request from a branch of the repository",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "The permissions of the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "The events of the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_starts_on_a_pull_request_alone"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "The secrets of the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_uses_no_secret"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "The actions of the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_names_each_action_by_the_hash_of_a_commit"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "What a run leaves behind",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_saves_no_cache_and_uploads_no_file"
-  },
-  {
-    "requirement": "The repository gives the form of the body of a pull request",
-    "scenario": "The form is read",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_form_of_a_pull_request_holds_seven_sections_with_a_line_in_angle_brackets"
-  },
-  {
-    "requirement": "The repository gives the form of the body of a pull request",
-    "scenario": "What each line asks for",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "each_line_of_the_form_asks_for_what_its_section_holds"
-  },
-  {
-    "requirement": "The repository gives the form of the body of a pull request",
-    "scenario": "A section that a body may leave out",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_form_says_when_a_section_is_removed_for_three_sections_alone"
-  },
-  {
-    "requirement": "The readme names the command that fetches the toolchain of anneal",
-    "scenario": "The paragraph on the test of the proof",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_names_the_command_that_fetches_the_toolchain_of_anneal"
+    "name": "the_readme_holds_no_command_that_installs_beyond_the_packages_of_the_lint"
   },
   {
     "requirement": "The readme names the command that fetches the toolchain of anneal",
@@ -216,63 +106,86 @@
     "name": "the_workflow_runs_the_setup_that_the_readme_names_before_the_tests"
   },
   {
-    "requirement": "The readme names no command that installs a tool of the tests",
-    "scenario": "The readme is searched for a command that installs a tool",
+    "requirement": "The readme names the command that fetches the toolchain of anneal",
+    "scenario": "The paragraph on the test of the proof",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_readme_holds_no_command_that_installs_beyond_the_packages_of_the_lint"
+    "name": "the_readme_names_the_command_that_fetches_the_toolchain_of_anneal"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "The command that checks the format",
+    "requirement": "The readme says how the lint is run",
+    "scenario": "The command of the lint in the readme and in the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_checks_the_format_with_one_command_that_ends_at_check"
+    "name": "the_readme_gives_the_command_of_the_lint_that_the_workflow_runs"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "The step runs for each pull request",
+    "requirement": "The readme says how the lint is run",
+    "scenario": "The readme is read for the lint",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_holds_no_condition"
+    "name": "the_readme_names_the_two_commands_that_give_what_the_lint_needs"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "The rustfmt of the release",
+    "requirement": "The readme says how the lint is run",
+    "scenario": "The releases of Node and of pnpm in the readme and in the workflow",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_installs_rustfmt_with_the_release_of_rust_that_it_names"
+    "name": "the_readme_names_the_releases_of_node_and_of_pnpm_that_the_workflow_names"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "No file names another toolchain",
+    "requirement": "The readme says when a unit gets a new base",
+    "scenario": "The section on the commands is read",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "no_file_of_the_repository_names_another_toolchain"
+    "name": "the_readme_lists_the_command_that_gives_a_new_base_and_says_when_it_is_run"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "The place of the step",
+    "requirement": "The readme says where the toolchain of anneal runs",
+    "scenario": "The check of a pull request",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_step_after_the_one_that_puts_rust_on_the_runner_checks_the_format"
+    "name": "the_readme_says_that_the_check_of_a_pull_request_runs_the_tests_that_verify"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "Every file is in the format",
+    "requirement": "The readme says where the toolchain of anneal runs",
+    "scenario": "The computer that the toolchain is built for",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_says_which_computer_the_toolchain_of_anneal_is_built_for"
+  },
+  {
+    "requirement": "The readme says where the toolchain of anneal runs",
+    "scenario": "The readme is searched for a way to run the proof on another computer",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_names_no_other_computer_to_run_the_proof_on"
+  },
+  {
+    "requirement": "The readme says where the toolchain of anneal runs",
+    "scenario": "The setup on another computer",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_says_that_the_setup_fetches_nothing_on_another_computer"
+  },
+  {
+    "requirement": "The readme says where the toolchain of anneal runs",
+    "scenario": "The tests on another computer",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_says_that_the_tests_that_verify_fail_on_another_computer"
+  },
+  {
+    "requirement": "The repository builds from its lock file",
+    "scenario": "A clone is built",
     "kind": "none"
   },
   {
-    "requirement": "The run checks the format of the code",
-    "scenario": "A file is not in the format",
-    "kind": "none"
-  },
-  {
-    "requirement": "The repository gives rustfmt no settings",
-    "scenario": "The repository is searched for settings of rustfmt",
+    "requirement": "The repository builds from its lock file",
+    "scenario": "The dependencies are read",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_repository_holds_no_file_of_settings_for_rustfmt"
+    "name": "the_binary_depends_on_the_core_alone"
   },
   {
     "requirement": "The repository gives rustfmt no settings",
@@ -282,11 +195,51 @@
     "name": "no_rust_file_holds_an_attribute_of_rustfmt"
   },
   {
-    "requirement": "The repository takes the lint of Rust from code-checks",
-    "scenario": "The submodule is read",
+    "requirement": "The repository gives rustfmt no settings",
+    "scenario": "The repository is searched for settings of rustfmt",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_repository_names_one_submodule_code_checks_on_the_branch_main"
+    "name": "the_repository_holds_no_file_of_settings_for_rustfmt"
+  },
+  {
+    "requirement": "The repository gives the form of the body of a pull request",
+    "scenario": "A section that a body may leave out",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_form_says_when_a_section_is_removed_for_three_sections_alone"
+  },
+  {
+    "requirement": "The repository gives the form of the body of a pull request",
+    "scenario": "The form is read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_form_of_a_pull_request_holds_seven_sections_with_a_line_in_angle_brackets"
+  },
+  {
+    "requirement": "The repository gives the form of the body of a pull request",
+    "scenario": "What each line asks for",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_line_of_the_form_asks_for_what_its_section_holds"
+  },
+  {
+    "requirement": "The repository is offered under two licences",
+    "scenario": "The licences are read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_repository_is_offered_under_two_licences"
+  },
+  {
+    "requirement": "The repository keeps its own specs with the tool",
+    "scenario": "The tool checks its own repository",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_repository_passes_its_own_check"
+  },
+  {
+    "requirement": "The repository takes the lint of Rust from code-checks",
+    "scenario": "The commit of the submodule",
+    "kind": "none"
   },
   {
     "requirement": "The repository takes the lint of Rust from code-checks",
@@ -297,15 +250,82 @@
   },
   {
     "requirement": "The repository takes the lint of Rust from code-checks",
-    "scenario": "The commit of the submodule",
-    "kind": "none"
-  },
-  {
-    "requirement": "The repository takes the lint of Rust from code-checks",
     "scenario": "The script of the lint",
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "one_step_of_the_workflow_runs_the_lint_with_no_word_after_it"
+  },
+  {
+    "requirement": "The repository takes the lint of Rust from code-checks",
+    "scenario": "The submodule is read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_repository_names_one_submodule_code_checks_on_the_branch_main"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "A file is not in the format",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "Every file is in the format",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "No file names another toolchain",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "no_file_of_the_repository_names_another_toolchain"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "The command that checks the format",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_checks_the_format_with_one_command_that_ends_at_check"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "The place of the step",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_step_after_the_one_that_puts_rust_on_the_runner_checks_the_format"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "The rustfmt of the release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_installs_rustfmt_with_the_release_of_rust_that_it_names"
+  },
+  {
+    "requirement": "The run checks the format of the code",
+    "scenario": "The step runs for each pull request",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_holds_no_condition"
+  },
+  {
+    "requirement": "The run checks the lint of the code",
+    "scenario": "Clippy reports a finding in a file of tests",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run checks the lint of the code",
+    "scenario": "Clippy reports a finding in the core",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run checks the lint of the code",
+    "scenario": "Clippy reports a finding in the source",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run checks the lint of the code",
+    "scenario": "The code passes the lint",
+    "kind": "none"
   },
   {
     "requirement": "The run checks the lint of the code",
@@ -323,13 +343,6 @@
   },
   {
     "requirement": "The run checks the lint of the code",
-    "scenario": "The step of the lint runs for each pull request",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_holds_no_condition"
-  },
-  {
-    "requirement": "The run checks the lint of the code",
     "scenario": "The place of the step of the lint",
     "kind": "test",
     "path": "tests/repository.rs",
@@ -337,204 +350,15 @@
   },
   {
     "requirement": "The run checks the lint of the code",
-    "scenario": "The code passes the lint",
-    "kind": "none"
-  },
-  {
-    "requirement": "The run checks the lint of the code",
-    "scenario": "Clippy reports a finding in the source",
-    "kind": "none"
-  },
-  {
-    "requirement": "The run checks the lint of the code",
-    "scenario": "Clippy reports a finding in the core",
-    "kind": "none"
-  },
-  {
-    "requirement": "The run checks the lint of the code",
-    "scenario": "Clippy reports a finding in a file of tests",
-    "kind": "none"
+    "scenario": "The step of the lint runs for each pull request",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_holds_no_condition"
   },
   {
     "requirement": "The run checks the lint of the code",
     "scenario": "The text check finds a form that it refuses",
     "kind": "none"
-  },
-  {
-    "requirement": "The run puts on the runner what the lint needs",
-    "scenario": "The checkout takes the submodule in",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_checkout_takes_the_submodule_in_before_the_lint"
-  },
-  {
-    "requirement": "The run puts on the runner what the lint needs",
-    "scenario": "The Clippy of the release",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_step_that_puts_rust_on_the_runner_installs_clippy_before_the_lint"
-  },
-  {
-    "requirement": "The run puts on the runner what the lint needs",
-    "scenario": "The packages of the lint",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_packages_of_the_lint_are_installed_in_code_checks_after_pnpm_and_before_the_lint"
-  },
-  {
-    "requirement": "The run stops at a lock file that does not fit before the lint",
-    "scenario": "The step before the lint",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "a_step_fetches_the_crates_with_the_lock_file_as_it_is_before_the_lint"
-  },
-  {
-    "requirement": "The run stops at a lock file that does not fit before the lint",
-    "scenario": "A lock file that does not fit",
-    "kind": "none"
-  },
-  {
-    "requirement": "The run stops at a lock file that does not fit before the lint",
-    "scenario": "A lock file that fits",
-    "kind": "none"
-  },
-  {
-    "requirement": "The readme says how the lint is run",
-    "scenario": "The readme is read for the lint",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_names_the_two_commands_that_give_what_the_lint_needs"
-  },
-  {
-    "requirement": "The readme says how the lint is run",
-    "scenario": "The command of the lint in the readme and in the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_gives_the_command_of_the_lint_that_the_workflow_runs"
-  },
-  {
-    "requirement": "The readme says how the lint is run",
-    "scenario": "The releases of Node and of pnpm in the readme and in the workflow",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_names_the_releases_of_node_and_of_pnpm_that_the_workflow_names"
-  },
-  {
-    "requirement": "The tests of the commands are one test binary",
-    "scenario": "The files of the tests",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_rust_files_outside_the_commands_are_the_model_the_proof_and_the_repository"
-  },
-  {
-    "requirement": "The tests of the commands are one test binary",
-    "scenario": "The modules of the test binary",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_binary_of_the_commands_names_the_modules_of_its_tests_and_of_the_helpers"
-  },
-  {
-    "requirement": "The tests of the commands are one test binary",
-    "scenario": "The helpers have one binary",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "no_file_of_tests_outside_the_commands_takes_a_module_in"
-  },
-  {
-    "requirement": "The readme says where the toolchain of anneal runs",
-    "scenario": "The computer that the toolchain is built for",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_says_which_computer_the_toolchain_of_anneal_is_built_for"
-  },
-  {
-    "requirement": "The readme says where the toolchain of anneal runs",
-    "scenario": "The setup on another computer",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_says_that_the_setup_fetches_nothing_on_another_computer"
-  },
-  {
-    "requirement": "The readme says where the toolchain of anneal runs",
-    "scenario": "The tests on another computer",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_says_that_the_tests_that_verify_fail_on_another_computer"
-  },
-  {
-    "requirement": "The readme says where the toolchain of anneal runs",
-    "scenario": "The check of a pull request",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_says_that_the_check_of_a_pull_request_runs_the_tests_that_verify"
-  },
-  {
-    "requirement": "The readme says where the toolchain of anneal runs",
-    "scenario": "The readme is searched for a way to run the proof on another computer",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_readme_names_no_other_computer_to_run_the_proof_on"
-  },
-  {
-    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
-    "scenario": "The cache that a run reads",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_run_restores_the_binary_that_the_workflow_of_the_tools_saves_and_reads_nothing_else"
-  },
-  {
-    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
-    "scenario": "A run whose cache holds the release",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "a_binary_of_the_release_is_not_built_again"
-  },
-  {
-    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
-    "scenario": "A run without the cache",
-    "kind": "reading",
-    "path": ".github/workflows/check.yml"
-  },
-  {
-    "requirement": "A run builds cargo-anneal only when the binary that it restored is not of the release",
-    "scenario": "A binary of another release",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "a_binary_of_another_release_is_built_with_the_release_of_the_workflow"
-  },
-  {
-    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
-    "scenario": "The events of the workflow that keeps the tools",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_of_the_tools_starts_on_a_push_to_develop_that_changes_a_workflow"
-  },
-  {
-    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
-    "scenario": "The release that it builds",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_of_the_tools_reads_the_release_from_the_workflow_of_pull_requests"
-  },
-  {
-    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
-    "scenario": "A push that changes the release",
-    "kind": "reading",
-    "path": ".github/workflows/keep-the-tools.yml"
-  },
-  {
-    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
-    "scenario": "The permissions, the secrets and the actions of the workflow that keeps the tools",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_of_the_tools_reads_contents_alone_names_no_secret_and_names_actions_by_hash"
-  },
-  {
-    "requirement": "A push to develop that changes a workflow keeps the binary of cargo-anneal",
-    "scenario": "The steps of the workflow that keeps the tools",
-    "kind": "test",
-    "path": "tests/repository.rs",
-    "name": "the_workflow_of_the_tools_runs_on_linux_on_x86_64_and_saves_in_its_last_step"
   },
   {
     "requirement": "The run checks the runners and the caches of the workflows",
@@ -548,5 +372,188 @@
     "scenario": "The workflows as committed",
     "kind": "reading",
     "path": ".github/workflows/check.yml"
+  },
+  {
+    "requirement": "The run leaves no test out",
+    "scenario": "The command that runs the tests",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_runs_the_build_the_check_and_the_tests_in_that_order"
+  },
+  {
+    "requirement": "The run leaves no test out",
+    "scenario": "The tests of the replay, of the model and of the proof",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run leaves no test out",
+    "scenario": "The tools before the tests",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_puts_the_tools_on_the_runner_before_the_tests"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "A pull request from a branch of the repository",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "A pull request from a fork",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The actions of the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_names_each_action_by_the_hash_of_a_commit"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The cache that a run reads",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_run_restores_the_binary_that_the_workflow_of_the_tools_saves_and_reads_nothing_else"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The events of the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_starts_on_a_pull_request_alone"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The permissions of the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_gives_the_permission_to_read_contents_alone"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "The secrets of the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_uses_no_secret"
+  },
+  {
+    "requirement": "The run of a pull request reads the repository and the kept binary of cargo-anneal, and leaves nothing behind",
+    "scenario": "What a run leaves behind",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_saves_no_cache_and_uploads_no_file"
+  },
+  {
+    "requirement": "The run puts on the runner what the lint needs",
+    "scenario": "The Clippy of the release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_step_that_puts_rust_on_the_runner_installs_clippy_before_the_lint"
+  },
+  {
+    "requirement": "The run puts on the runner what the lint needs",
+    "scenario": "The checkout takes the submodule in",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_checkout_takes_the_submodule_in_before_the_lint"
+  },
+  {
+    "requirement": "The run puts on the runner what the lint needs",
+    "scenario": "The packages of the lint",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_packages_of_the_lint_are_installed_in_code_checks_after_pnpm_and_before_the_lint"
+  },
+  {
+    "requirement": "The run stops at a lock file that does not fit before the lint",
+    "scenario": "A lock file that does not fit",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run stops at a lock file that does not fit before the lint",
+    "scenario": "A lock file that fits",
+    "kind": "none"
+  },
+  {
+    "requirement": "The run stops at a lock file that does not fit before the lint",
+    "scenario": "The step before the lint",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_step_fetches_the_crates_with_the_lock_file_as_it_is_before_the_lint"
+  },
+  {
+    "requirement": "The source holds no comment",
+    "scenario": "The source is searched for comments",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_source_holds_no_comment"
+  },
+  {
+    "requirement": "The specs of the repository are in plain wording",
+    "scenario": "The specs are read for the two words",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_specs_of_the_repository_are_in_plain_wording"
+  },
+  {
+    "requirement": "The tests of the commands are one test binary",
+    "scenario": "The files of the tests",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_rust_files_outside_the_commands_are_the_model_the_proof_and_the_repository"
+  },
+  {
+    "requirement": "The tests of the commands are one test binary",
+    "scenario": "The helpers have one binary",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "no_file_of_tests_outside_the_commands_takes_a_module_in"
+  },
+  {
+    "requirement": "The tests of the commands are one test binary",
+    "scenario": "The modules of the test binary",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_binary_of_the_commands_names_the_modules_of_its_tests_and_of_the_helpers"
+  },
+  {
+    "requirement": "The workflow names the release of each tool",
+    "scenario": "A line of releases",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_names_one_whole_release_of_each_tool"
+  },
+  {
+    "requirement": "The workflow names the release of each tool",
+    "scenario": "The release of anneal in the readme and in the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_installs_the_release_of_anneal_that_the_readme_names"
+  },
+  {
+    "requirement": "The workflow names the release of each tool",
+    "scenario": "The releases of the tools",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_names_one_whole_release_of_each_tool"
+  },
+  {
+    "requirement": "The workflow names the release of each tool",
+    "scenario": "The releases on the runner",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "one_step_compares_each_release_that_the_workflow_names_with_the_tool_on_the_runner"
+  },
+  {
+    "requirement": "The workflow names the release of each tool",
+    "scenario": "The toolchain of anneal",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_workflow_runs_the_setup_that_the_readme_names_before_the_tests"
   }
 ]

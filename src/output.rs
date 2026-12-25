@@ -1,10 +1,11 @@
 use crate::apply::Applied;
 use crate::check::{Problem, Report, UnitRead};
 use crate::json::Json;
+use crate::rebase::Rebased;
 use crate::start::Started;
 use crate::text::{purpose_in, Requirement};
 
-pub const VERSION: usize = 2;
+pub const VERSION: usize = 3;
 
 fn problem(problem: &Problem) -> Json {
     Json::Object(vec![
@@ -193,6 +194,30 @@ pub fn of_apply(outcome: &Result<Applied, Vec<Problem>>) -> Json {
     Json::Object(fields)
 }
 
+#[must_use]
+pub fn of_rebase(outcome: &Result<Rebased, Vec<Problem>>) -> Json {
+    let mut fields = head("rebase", outcome.is_ok());
+    match outcome {
+        Ok(rebased) => {
+            fields.push((
+                "unit",
+                Json::Object(vec![
+                    ("name", Json::text(&rebased.name)),
+                    ("path", Json::text(&rebased.path)),
+                    ("before", Json::text_or_null(rebased.before.as_deref())),
+                    ("base", Json::text(&rebased.base)),
+                ]),
+            ));
+            fields.push(("problems", problems(&[])));
+        }
+        Err(list) => {
+            fields.push(("unit", Json::Null));
+            fields.push(("problems", problems(list)));
+        }
+    }
+    Json::Object(fields)
+}
+
 fn listed(items: &[&str]) -> String {
     match items {
         [] => String::new(),
@@ -265,4 +290,16 @@ pub fn lines_of_apply(applied: &Applied) -> Vec<String> {
         applied.unit, applied.filed
     ));
     lines
+}
+
+#[must_use]
+pub fn lines_of_rebase(rebased: &Rebased) -> Vec<String> {
+    let before = match &rebased.before {
+        Some(before) => format!("began at the commit {before}"),
+        None => "held no commit before".to_string(),
+    };
+    vec![format!(
+        "the unit {} {before} and now begins at the commit {}",
+        rebased.name, rebased.base
+    )]
 }

@@ -36,15 +36,17 @@ enum Act {
     Write { name: String, part: Part },
     Erase { name: String, part: Part },
     Drift,
+    Rebase { name: String, accepted: bool },
     Switch { name: String },
 }
 
 impl Act {
     fn code_that_the_model_expects(&self) -> Option<i32> {
         match self {
-            Act::Start { accepted, .. } | Act::Check { accepted } | Act::Apply { accepted, .. } => {
-                Some(i32::from(!accepted))
-            }
+            Act::Start { accepted, .. }
+            | Act::Check { accepted }
+            | Act::Apply { accepted, .. }
+            | Act::Rebase { accepted, .. } => Some(i32::from(!accepted)),
             Act::Begin
             | Act::Write { .. }
             | Act::Erase { .. }
@@ -260,10 +262,16 @@ struct Seen {
     applies_taken: usize,
     applies_refused_unchecked: usize,
     applies_refused_changed: usize,
+    rebases_refused: usize,
+    applies_taken_after_the_rebase_of_a_changed_unit: usize,
+    applies_refused_for_a_change_after_a_rebase: usize,
+    rebased: BTreeSet<String>,
+    rebased_when_changed: BTreeSet<String>,
 }
 
 impl Seen {
     fn count(&mut self, before: &State, act: &Act) {
+        self.count_what_a_rebase_changes(before, act);
         self.steps += 1;
         let checked = before.open.values().all(passes);
         match act {
@@ -293,6 +301,56 @@ impl Seen {
                 accepted: false, ..
             }
             | Act::Begin
+            | Act::Write { .. }
+            | Act::Erase { .. }
+            | Act::Drift
+            | Act::Rebase { .. }
+            | Act::Switch { .. } => {}
+        }
+    }
+
+    fn count_what_a_rebase_changes(&mut self, before: &State, act: &Act) {
+        match act {
+            Act::Start {
+                accepted: true,
+                name,
+            } => {
+                self.rebased.remove(name);
+                self.rebased_when_changed.remove(name);
+            }
+            Act::Rebase {
+                accepted: true,
+                name,
+            } => {
+                self.rebased.insert(name.clone());
+                if before.changed.contains(name) {
+                    self.rebased_when_changed.insert(name.clone());
+                }
+            }
+            Act::Rebase {
+                accepted: false, ..
+            } => self.rebases_refused += 1,
+            Act::Apply {
+                accepted: true,
+                name,
+            } if self.rebased_when_changed.contains(name) => {
+                self.applies_taken_after_the_rebase_of_a_changed_unit += 1;
+            }
+            Act::Apply {
+                accepted: false,
+                name,
+            } if self.rebased.contains(name)
+                && before.changed.contains(name)
+                && before.open.values().all(passes) =>
+            {
+                self.applies_refused_for_a_change_after_a_rebase += 1;
+            }
+            Act::Start {
+                accepted: false, ..
+            }
+            | Act::Apply { .. }
+            | Act::Begin
+            | Act::Check { .. }
             | Act::Write { .. }
             | Act::Erase { .. }
             | Act::Drift
@@ -331,6 +389,7 @@ fn code_of(repo: &Repo, act: &Act, drifts: &mut usize) -> Option<i32> {
             repo.git(&["commit", "--quiet", "--message", "another branch came in"]);
             None
         }
+        Act::Rebase { name, .. } => Some(repo.run(&["rebase", name, "--onto", "HEAD"]).code),
         Act::Switch { name } => {
             repo.git(&["checkout", "--quiet", "-B", name]);
             None
@@ -388,6 +447,9 @@ fn the_tool_does_what_the_model_of_the_life_of_a_unit_does() {
     assert!(seen.applies_taken > 0);
     assert!(seen.applies_refused_unchecked > 0);
     assert!(seen.applies_refused_changed > 0);
+    assert!(seen.rebases_refused > 0);
+    assert!(seen.applies_taken_after_the_rebase_of_a_changed_unit > 0);
+    assert!(seen.applies_refused_for_a_change_after_a_rebase > 0);
 }
 
 #[test]

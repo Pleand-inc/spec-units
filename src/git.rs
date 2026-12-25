@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use crate::check::base_of;
+
 fn output_of(root: &Path, arguments: &[&str]) -> Option<String> {
     let output = Command::new("git")
         .arg("-C")
@@ -41,6 +43,28 @@ pub fn head(root: &Path) -> Option<String> {
 #[must_use]
 pub fn holds_commit(root: &Path, commit: &str) -> bool {
     output_of(root, &["cat-file", "-e", &format!("{commit}^{{commit}}")]).is_some()
+}
+
+fn hash_of(root: &Path, revision: &str) -> Option<String> {
+    let answer = output_of(root, &["rev-parse", "--verify", "--quiet", revision])?;
+    base_of(&answer)
+}
+
+#[must_use]
+pub fn commit_of(root: &Path, revision: &str) -> Option<String> {
+    let named = hash_of(root, revision)?;
+    hash_of(root, &format!("{named}^{{commit}}"))
+}
+
+#[must_use]
+pub fn is_reachable_from_head(root: &Path, commit: &str) -> bool {
+    output_of(root, &["merge-base", "--is-ancestor", commit, "HEAD"]).is_some()
+}
+
+#[must_use]
+pub fn holds_folder(root: &Path, commit: &str, path: &str) -> bool {
+    output_of(root, &["cat-file", "-t", &format!("{commit}:./{path}")])
+        .is_some_and(|kind| kind.trim() == "tree")
 }
 
 #[must_use]
