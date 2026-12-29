@@ -308,6 +308,13 @@
     "name": "no_step_of_the_workflow_but_the_one_on_the_version_holds_a_condition"
   },
   {
+    "requirement": "The run checks the format of the code",
+    "scenario": "The tools of the tests after the format",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_step_that_checks_the_format_comes_before_the_tools_of_the_tests"
+  },
+  {
     "requirement": "The run checks the lint of the code",
     "scenario": "Clippy reports a finding in a file of tests",
     "kind": "none"
@@ -359,6 +366,20 @@
     "requirement": "The run checks the lint of the code",
     "scenario": "The text check finds a form that it refuses",
     "kind": "none"
+  },
+  {
+    "requirement": "The run checks the runners and the caches of the workflows",
+    "scenario": "The runners of the release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_build_of_the_release_runs_on_its_system_and_every_other_job_on_ubuntu_on_x86_64"
+  },
+  {
+    "requirement": "The run checks the runners and the caches of the workflows",
+    "scenario": "The runners of the two workflows that release nothing",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_two_workflows_that_release_nothing_run_on_ubuntu_on_x86_64"
   },
   {
     "requirement": "The run checks the runners and the caches of the workflows",
