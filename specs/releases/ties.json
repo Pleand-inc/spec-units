@@ -1,0 +1,114 @@
+[
+  {
+    "requirement": "A commit that reaches main is released under its version",
+    "scenario": "What starts the workflow",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_push_to_main_alone_starts_the_release"
+  },
+  {
+    "requirement": "A commit that reaches main is released under its version",
+    "scenario": "What makes the tag",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_step_that_publishes_is_the_one_that_writes_to_the_repository"
+  },
+  {
+    "requirement": "A pull request into main brings a new version",
+    "scenario": "The step of the check",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_check_of_a_pull_request_into_main_runs_the_step_on_the_version_of_the_release"
+  },
+  {
+    "requirement": "A release holds the program for macOS and for Linux on two processors",
+    "scenario": "The build of each program",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_program_is_built_from_the_lock_file_for_its_system_with_the_rust_of_the_look"
+  },
+  {
+    "requirement": "A release holds the program for macOS and for Linux on two processors",
+    "scenario": "The files of a release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_release_is_the_latest_one_at_the_pushed_commit_with_four_archives_and_their_checksums"
+  },
+  {
+    "requirement": "A release holds the program for macOS and for Linux on two processors",
+    "scenario": "A build that fails for one system",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_build_waits_for_the_look_and_the_publishing_for_each_build"
+  },
+  {
+    "requirement": "A release tells the checksum of each archive",
+    "scenario": "The archives of a release",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_checksums_name_the_four_archives_and_the_one_that_has_another_byte"
+  },
+  {
+    "requirement": "A release tells the checksum of each archive",
+    "scenario": "An archive with another byte",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_checksums_name_the_four_archives_and_the_one_that_has_another_byte"
+  },
+  {
+    "requirement": "Only a new version is released",
+    "scenario": "A version that is new",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_version_higher_than_each_released_one_is_new"
+  },
+  {
+    "requirement": "Only a new version is released",
+    "scenario": "A version that is not new",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "a_version_that_is_released_or_lower_or_not_three_numbers_is_refused_by_its_name"
+  },
+  {
+    "requirement": "Only a new version is released",
+    "scenario": "Tags that cannot be read",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "tags_that_cannot_be_read_end_the_step_on_the_version"
+  },
+  {
+    "requirement": "Only a new version is released",
+    "scenario": "What waits for the look",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_build_waits_for_the_look_and_the_publishing_for_each_build"
+  },
+  {
+    "requirement": "Only a new version is released",
+    "scenario": "A push while a release is built",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_runs_of_the_release_are_one_group_and_none_is_cancelled"
+  },
+  {
+    "requirement": "The readme installs the program from a release",
+    "scenario": "The commands of the readme",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_commands_of_the_readme_unpack_the_program_of_each_system"
+  },
+  {
+    "requirement": "The readme installs the program from a release",
+    "scenario": "A download that differs from its checksum",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_commands_of_the_readme_unpack_no_archive_that_differs_from_its_checksum"
+  },
+  {
+    "requirement": "The readme installs the program from a release",
+    "scenario": "What the section says",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_installs_the_latest_release_before_it_builds_and_says_what_a_release_needs"
+  }
+]

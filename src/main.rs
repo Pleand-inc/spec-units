@@ -91,7 +91,11 @@ fn main() -> ExitCode {
         return misuse("no command was given");
     };
     if command == "--version" {
-        println!("spec-units {}", env!("SPEC_UNITS_COMMIT"));
+        println!(
+            "spec-units {} ({})",
+            env!("CARGO_PKG_VERSION"),
+            env!("SPEC_UNITS_COMMIT")
+        );
         return ExitCode::SUCCESS;
     }
     if command == "--help" {
