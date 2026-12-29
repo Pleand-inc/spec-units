@@ -305,7 +305,7 @@
     "scenario": "The step runs for each pull request",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_holds_no_condition"
+    "name": "no_step_of_the_workflow_but_the_one_on_the_version_holds_a_condition"
   },
   {
     "requirement": "The run checks the lint of the code",
@@ -353,7 +353,7 @@
     "scenario": "The step of the lint runs for each pull request",
     "kind": "test",
     "path": "tests/repository.rs",
-    "name": "the_workflow_holds_no_condition"
+    "name": "no_step_of_the_workflow_but_the_one_on_the_version_holds_a_condition"
   },
   {
     "requirement": "The run checks the lint of the code",

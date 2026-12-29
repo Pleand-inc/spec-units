@@ -75,13 +75,28 @@ The tool prints a word for the night.
 
 A delta may also hold `## MODIFIED Requirements`, with each requirement written whole, and `## REMOVED Requirements`. A delta that makes a new spec starts with `## Purpose`.
 
+## Installing
+
+A release holds the built program and needs no Rust. These commands put the program of the latest one into the current folder, and stop when the archive differs from its checksum. `system` is `darwin-arm64`, `darwin-amd64`, `linux-arm64` or `linux-amd64`. The programs for Linux need the C library of Ubuntu 24.04 or a newer one.
+
+```sh
+system=darwin-arm64
+from=https://github.com/Pleand-inc/spec-units/releases/latest/download
+curl -fLO "$from/spec-units-$system.tar.gz" &&
+  curl -fLO "$from/SHA256SUMS" &&
+  shasum --algorithm 256 --ignore-missing --check SHA256SUMS &&
+  tar -xzf "spec-units-$system.tar.gz"
+```
+
+For one version, write `releases/download/v0.1.0` with its number in place of `releases/latest/download`.
+
 ## Building
 
 ```sh
 cargo build --release --locked
 ```
 
-The binary has no dependency beyond the standard library, and it calls `git`. `spec-units --version` prints the commit it was built from.
+The binary has no dependency beyond the standard library, and it calls `git`. `spec-units --version` prints the version of the package and the commit it was built from.
 
 ## Testing
 

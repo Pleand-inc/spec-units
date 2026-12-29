@@ -1,5 +1,7 @@
+#![cfg(test)]
+
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -394,11 +396,9 @@ fn the_workflow_names_one_whole_release_of_each_tool() {
             "{tool}: {release}"
         );
     }
+    let words = words_of(&text.replace(" --runner macos-latest", ""));
     for moving in ["stable", "latest", "nightly", "lts"] {
-        assert!(
-            !words_of(&text).iter().any(|word| word == moving),
-            "{moving}"
-        );
+        assert!(!words.iter().any(|word| word == moving), "{moving}");
     }
 }
 
@@ -744,8 +744,7 @@ fn the_workflow_of_the_tools_reads_contents_alone_names_no_secret_and_names_acti
     }
 }
 
-const CHECK_OF_WORKFLOWS: &str =
-    "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04";
+const CHECK_OF_WORKFLOWS: &str = "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04 --runner ubuntu-24.04-arm --runner macos-latest";
 
 #[test]
 fn one_step_runs_the_check_of_workflows_after_the_install_of_the_lint() {
@@ -794,15 +793,18 @@ fn the_workflow_checks_the_format_with_one_command_that_ends_at_check() {
     assert_eq!(commands, ["cargo fmt --all --check"]);
 }
 
-#[test]
-fn the_workflow_holds_no_condition() {
-    let text = workflow();
-    let conditions: Vec<&str> = text
-        .lines()
+fn conditions_of(text: &str) -> Vec<&str> {
+    text.lines()
         .map(|line| line.trim().trim_start_matches("- "))
         .filter(|line| line.starts_with("if:"))
-        .collect();
-    assert!(conditions.is_empty(), "{conditions:?}");
+        .collect()
+}
+
+#[test]
+fn no_step_of_the_workflow_but_the_one_on_the_version_holds_a_condition() {
+    let text = workflow();
+    let step = step_named(&job_of(&text, "check"), STEP_ON_THE_VERSION);
+    assert_eq!(conditions_of(&text), conditions_of(&step));
 }
 
 #[test]
@@ -1190,5 +1192,558 @@ fn the_form_says_when_a_section_is_removed_for_three_sections_alone() {
             removed,
             "{heading}"
         );
+    }
+}
+
+const STEP_ON_THE_VERSION: &str = "Fail when the version is not new";
+const BUILDS: [(&str, &[&str]); 3] = [
+    ("darwin", &["aarch64-apple-darwin", "x86_64-apple-darwin"]),
+    ("linux-arm64", &["aarch64-unknown-linux-gnu"]),
+    ("linux-amd64", &["x86_64-unknown-linux-gnu"]),
+];
+const SYSTEMS: [(&str, &str); 4] = [
+    ("darwin-arm64", "aarch64-apple-darwin"),
+    ("darwin-amd64", "x86_64-apple-darwin"),
+    ("linux-arm64", "aarch64-unknown-linux-gnu"),
+    ("linux-amd64", "x86_64-unknown-linux-gnu"),
+];
+const LATEST: &str = "https://github.com/Pleand-inc/spec-units/releases/latest/download";
+const OF_A_RELEASE: [(&str, &str); 3] = [
+    ("VERSION", "0.10.0"),
+    ("GITHUB_SHA", "c0"),
+    ("GITHUB_REPOSITORY", "an-owner/a-tool"),
+];
+
+fn release_workflow() -> String {
+    fs::read_to_string(Path::new(ROOT).join(".github/workflows/release.yml")).unwrap()
+}
+
+fn jobs_of(text: &str) -> Vec<(String, String)> {
+    let (_, rest) = text.split_once("\njobs:\n").unwrap();
+    let mut jobs: Vec<(String, String)> = Vec::new();
+    for line in rest.lines() {
+        let name = line
+            .strip_prefix("  ")
+            .and_then(|line| line.strip_suffix(':'))
+            .filter(|name| !name.starts_with(' '));
+        if let Some(name) = name {
+            jobs.push((name.to_string(), String::new()));
+        } else if let Some((_, job)) = jobs.last_mut() {
+            job.push_str(line);
+            job.push('\n');
+        }
+    }
+    jobs
+}
+
+fn job_of(text: &str, name: &str) -> String {
+    jobs_of(text)
+        .into_iter()
+        .find_map(|(named, job)| (named == name).then_some(job))
+        .unwrap()
+}
+
+fn step_named(job: &str, name: &str) -> String {
+    let start = format!("name: {name}\n");
+    let steps: Vec<&str> = job
+        .split("\n      - ")
+        .filter(|step| step.starts_with(&start))
+        .collect();
+    assert_eq!(steps.len(), 1, "{name}");
+    format!("{}\n", steps[0])
+}
+
+fn commands_of(step: &str) -> String {
+    let (_, run) = step.split_once("\n        run: ").unwrap();
+    let (first, rest) = run.split_once('\n').unwrap();
+    let lines: Vec<&str> = rest
+        .lines()
+        .map_while(|line| line.strip_prefix("          "))
+        .collect();
+    match first {
+        "|" => lines.join("\n"),
+        ">-" => lines.join(" "),
+        command => command.to_string(),
+    }
+}
+
+fn commands_of_the_release(job: &str, step: &str) -> String {
+    commands_of(&step_named(&job_of(&release_workflow(), job), step))
+}
+
+fn ended(command: &mut Command) -> (bool, String) {
+    let output = command
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let said = [output.stdout, output.stderr].concat();
+    (
+        output.status.success(),
+        String::from_utf8_lossy(&said).into_owned(),
+    )
+}
+
+fn step_in(folder: &Path, commands: &str) -> (bool, String) {
+    ended(
+        Command::new("bash")
+            .args(["--noprofile", "--norc", "-eo", "pipefail", "-c", commands])
+            .current_dir(folder)
+            .envs(OF_A_RELEASE),
+    )
+}
+
+fn prepared(folder: &Path, commands: &str) {
+    let (well, said) = step_in(folder, commands);
+    assert!(well, "{commands}: {said}");
+}
+
+fn folder_of_the_release(label: &str) -> PathBuf {
+    let folder =
+        std::env::temp_dir().join(format!("spec-units-release-{label}-{}", std::process::id()));
+    if folder.exists() {
+        fs::remove_dir_all(&folder).unwrap();
+    }
+    fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+fn repository_with_the_tags(label: &str, tags: &[&str]) -> PathBuf {
+    let folder = folder_of_the_release(label);
+    prepared(
+        &folder,
+        "git init --quiet released
+git init --quiet work
+git -C work remote add origin ../released
+git -C released -c user.name=test -c user.email=test@example.com commit --quiet --allow-empty --message first",
+    );
+    for tag in tags {
+        prepared(&folder, &format!("git -C released tag {tag}"));
+    }
+    folder
+}
+
+fn looked_at(folder: &Path, version: &str) -> (bool, String) {
+    let work = folder.join("work");
+    fs::write(
+        work.join("Cargo.toml"),
+        format!("[package]\nname = \"a\"\nversion = \"{version}\"\n"),
+    )
+    .unwrap();
+    step_in(&work, &commands_of_the_release("look", STEP_ON_THE_VERSION))
+}
+
+#[test]
+fn a_version_higher_than_each_released_one_is_new() {
+    for (label, tags) in [
+        ("no-tag", [].as_slice()),
+        ("two-tags", ["v0.2.0", "v0.9.1"].as_slice()),
+    ] {
+        let folder = repository_with_the_tags(label, tags);
+        let (new, said) = looked_at(&folder, "0.10.0");
+        assert!(new, "{label}: {said}");
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+#[test]
+fn a_version_that_is_released_or_lower_or_not_three_numbers_is_refused_by_its_name() {
+    let folder = repository_with_the_tags("not-new", &["v0.2.0", "v0.9.1"]);
+    for version in ["0.9.1", "0.2.0", "0.3.0", "1.0.0-rc.1"] {
+        let (new, said) = looked_at(&folder, version);
+        assert!(!new, "{version}");
+        assert!(said.contains(version), "{version}: {said}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn tags_that_cannot_be_read_end_the_step_on_the_version() {
+    let folder = repository_with_the_tags("no-answer", &[]);
+    fs::remove_dir_all(folder.join("released")).unwrap();
+    assert!(!looked_at(&folder, "0.10.0").0);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn the_check_of_a_pull_request_into_main_runs_the_step_on_the_version_of_the_release() {
+    let step = step_named(&job_of(&workflow(), "check"), STEP_ON_THE_VERSION);
+    assert_eq!(conditions_of(&step), ["if: github.base_ref == 'main'"]);
+    assert!(!step.contains("continue-on-error"), "{step}");
+    assert_eq!(
+        commands_of(&step),
+        commands_of_the_release("look", STEP_ON_THE_VERSION)
+    );
+}
+
+#[test]
+fn a_push_to_main_alone_starts_the_release() {
+    assert_eq!(
+        block_of(&release_workflow(), "on:"),
+        ["push:", "branches:", "- main"]
+    );
+}
+
+#[test]
+fn the_runs_of_the_release_are_one_group_and_none_is_cancelled() {
+    let text = release_workflow();
+    assert_eq!(
+        block_of(&text, "concurrency:"),
+        ["group: release", "cancel-in-progress: false"]
+    );
+    assert_eq!(text.matches("concurrency:").count(), 1);
+}
+
+#[test]
+fn each_build_waits_for_the_look_and_the_publishing_for_each_build() {
+    let text = release_workflow();
+    let needs: Vec<(String, Option<String>)> = jobs_of(&text)
+        .into_iter()
+        .map(|(name, job)| {
+            let needed = job
+                .lines()
+                .find_map(|line| line.strip_prefix("    needs: "));
+            (name, needed.map(str::to_string))
+        })
+        .collect();
+    let expected = [
+        ("look", None),
+        ("darwin", Some("look")),
+        ("linux-arm64", Some("look")),
+        ("linux-amd64", Some("look")),
+        ("publish", Some("[look, darwin, linux-arm64, linux-amd64]")),
+    ]
+    .map(|(name, needed)| (name.to_string(), needed.map(str::to_string)));
+    assert_eq!(needs, expected);
+    assert_eq!(conditions_of(&text), Vec::<&str>::new());
+    assert!(!text.contains("continue-on-error"));
+}
+
+#[test]
+fn the_step_that_publishes_is_the_one_that_writes_to_the_repository() {
+    let text = release_workflow();
+    assert_eq!(block_of(&text, "permissions:"), ["contents: read"]);
+    assert_eq!(text.matches("permissions:").count(), 2);
+    let publish = job_of(&text, "publish");
+    assert!(publish.contains("    permissions:\n      contents: write\n    steps:\n"));
+    let step = step_named(&publish, "Publish the release with its files");
+    assert!(commands_of(&step).starts_with("gh release create \"v$VERSION\" "));
+    for given in ["github.token", "gh release"] {
+        assert_eq!(text.matches(given).count(), 1, "{given}");
+        assert!(step.contains(given), "{given}");
+    }
+    assert!(!text.contains("secrets."));
+}
+
+fn runners_of(text: &str) -> Vec<(String, String)> {
+    jobs_of(text)
+        .into_iter()
+        .map(|(name, job)| {
+            let runner = job
+                .lines()
+                .find_map(|line| line.strip_prefix("    runs-on: "));
+            (name, runner.unwrap().to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn the_two_workflows_that_release_nothing_run_on_ubuntu_on_x86_64() {
+    for text in [workflow(), tools_workflow()] {
+        for (name, runner) in runners_of(&text) {
+            assert_eq!(runner, "ubuntu-24.04", "{name}");
+        }
+    }
+}
+
+#[test]
+fn each_build_of_the_release_runs_on_its_system_and_every_other_job_on_ubuntu_on_x86_64() {
+    let expected = [
+        ("look", "ubuntu-24.04"),
+        ("darwin", "macos-latest"),
+        ("linux-arm64", "ubuntu-24.04-arm"),
+        ("linux-amd64", "ubuntu-24.04"),
+        ("publish", "ubuntu-24.04"),
+    ]
+    .map(|(name, runner)| (name.to_string(), runner.to_string()));
+    assert_eq!(runners_of(&release_workflow()), expected);
+}
+
+fn version_of_the_package() -> String {
+    let manifest = fs::read_to_string(Path::new(ROOT).join("Cargo.toml")).unwrap();
+    manifest
+        .lines()
+        .find_map(|line| line.strip_prefix("version = \"")?.strip_suffix('"'))
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn the_look_hands_on_the_version_of_the_package_and_the_rust_of_the_check() {
+    let folder = folder_of_the_release("named");
+    let output = folder.join("output");
+    let commands = commands_of_the_release(
+        "look",
+        "Read the version and the release of Rust that the workflow of pull requests names",
+    );
+    let (well, said) = ended(
+        Command::new("bash")
+            .args(["-eo", "pipefail", "-c", &commands])
+            .current_dir(ROOT)
+            .env("GITHUB_OUTPUT", &output),
+    );
+    assert!(well, "{said}");
+    let releases = releases_of(&workflow());
+    let rust = releases.iter().find(|(tool, _)| tool == "RUST").unwrap();
+    assert_eq!(
+        fs::read_to_string(&output).unwrap(),
+        format!("version={}\nrust={}\n", version_of_the_package(), rust.1)
+    );
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn each_program_is_built_from_the_lock_file_for_its_system_with_the_rust_of_the_look() {
+    let text = release_workflow();
+    let look = job_of(&text, "look");
+    assert!(look.contains("      rust: ${{ steps.named.outputs.rust }}\n"));
+    assert!(look.contains("        id: named\n"));
+    for (name, targets) in BUILDS {
+        let job = job_of(&text, name);
+        let targets: String = targets
+            .iter()
+            .flat_map(|target| [" --target ", target])
+            .collect();
+        assert!(job.contains("      RUST_RELEASE: ${{ needs.look.outputs.rust }}\n"));
+        assert_eq!(
+            commands_of(&step_named(&job, "Put Rust on the runner")),
+            format!(
+                "rustup toolchain install \"$RUST_RELEASE\" --profile minimal{targets}\nrustup default \"$RUST_RELEASE\""
+            )
+        );
+        assert_eq!(
+            commands_of(&step_named(&job, "Build the programs")),
+            format!("cargo build --release --locked{targets}")
+        );
+    }
+}
+
+fn program_that_says(target: &str, line: &str) -> String {
+    format!("#!/bin/sh\n: {target}\necho \"{line}\"\n")
+}
+
+fn programs_in(folder: &Path, line: &str) {
+    for (_, target) in SYSTEMS {
+        let built = folder.join("target").join(target).join("release");
+        fs::create_dir_all(&built).unwrap();
+        fs::write(built.join("spec-units"), program_that_says(target, line)).unwrap();
+    }
+    prepared(folder, "chmod +x target/*/release/spec-units");
+}
+
+#[test]
+fn a_program_that_names_another_version_or_another_commit_ends_its_build() {
+    let folder = folder_of_the_release("said");
+    for (line, passes) in [
+        ("spec-units 0.10.0 (c0)", true),
+        ("spec-units 0.9.0 (c0)", false),
+        ("spec-units 0.10.0 (c1)", false),
+    ] {
+        programs_in(&folder, line);
+        for (job, _) in BUILDS {
+            let commands = commands_of_the_release(
+                job,
+                "Fail when a program does not name the version and the commit",
+            );
+            assert_eq!(step_in(&folder, &commands).0, passes, "{job}: {line}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+fn folder_with_a_release(label: &str) -> PathBuf {
+    let folder = folder_of_the_release(label);
+    programs_in(&folder, "spec-units 0.10.0 (c0)");
+    for (job, _) in BUILDS {
+        prepared(&folder, &commands_of_the_release(job, "Pack the programs"));
+    }
+    prepared(&folder, "mkdir files && mv *.tar.gz files");
+    prepared(
+        &folder.join("files"),
+        &commands_of_the_release("publish", "Write the checksums"),
+    );
+    folder
+}
+
+fn archives() -> Vec<String> {
+    SYSTEMS
+        .iter()
+        .map(|(system, _)| format!("spec-units-{system}.tar.gz"))
+        .collect()
+}
+
+#[test]
+fn the_release_is_the_latest_one_at_the_pushed_commit_with_four_archives_and_their_checksums() {
+    let folder = folder_with_a_release("published");
+    fs::write(
+        folder.join("gh"),
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > ../given\n",
+    )
+    .unwrap();
+    prepared(&folder, "chmod +x gh");
+    let publish = commands_of_the_release("publish", "Publish the release with its files");
+    prepared(
+        &folder.join("files"),
+        &format!("export PATH=\"$PWD/..:$PATH\"\n{publish}"),
+    );
+    let given = fs::read_to_string(folder.join("given")).unwrap();
+    let mut expected: Vec<String> = [
+        "release",
+        "create",
+        "v0.10.0",
+        "--repo",
+        "an-owner/a-tool",
+        "--target",
+        "c0",
+        "--title",
+        "spec-units 0.10.0",
+        "--generate-notes",
+        "--latest",
+    ]
+    .map(str::to_string)
+    .to_vec();
+    let mut files = archives();
+    files.push("SHA256SUMS".to_string());
+    expected.extend(files.iter().cloned());
+    assert_eq!(given.lines().collect::<Vec<_>>(), expected);
+    for file in files {
+        assert!(folder.join("files").join(&file).is_file(), "{file}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+fn change_a_byte_that_leaves_the_archive_readable(archive: &Path) {
+    let mut bytes = fs::read(archive).unwrap();
+    let byte_of_the_time_in_the_head_of_gzip = 4;
+    bytes[byte_of_the_time_in_the_head_of_gzip] ^= 1;
+    fs::write(archive, bytes).unwrap();
+    let (readable, said) = ended(Command::new("tar").arg("-tzf").arg(archive));
+    assert!(readable, "{said}");
+}
+
+#[test]
+fn the_checksums_name_the_four_archives_and_the_one_that_has_another_byte() {
+    let folder = folder_with_a_release("summed");
+    let files = folder.join("files");
+    let compare = "shasum --algorithm 256 --check SHA256SUMS";
+    let (same, said) = step_in(&files, compare);
+    assert!(same, "{said}");
+    let expected: Vec<String> = archives()
+        .iter()
+        .map(|archive| format!("{archive}: OK"))
+        .collect();
+    assert_eq!(said.lines().collect::<Vec<_>>(), expected);
+    change_a_byte_that_leaves_the_archive_readable(&files.join("spec-units-linux-amd64.tar.gz"));
+    let (same, said) = step_in(&files, compare);
+    assert!(!same);
+    assert!(
+        said.contains("spec-units-linux-amd64.tar.gz: FAILED"),
+        "{said}"
+    );
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+fn commands_that_install() -> String {
+    let section = section_of_the_readme("\n## Installing\n");
+    let (_, rest) = section.split_once("```sh\n").unwrap();
+    let (commands, _) = rest.split_once("```").unwrap();
+    commands.to_string()
+}
+
+fn installed(folder: &Path, system: &str) -> (bool, PathBuf) {
+    let place = folder.join(system);
+    fs::create_dir_all(&place).unwrap();
+    let commands = commands_that_install();
+    let named = "system=darwin-arm64\n";
+    assert!(commands.contains(named) && commands.contains(LATEST));
+    let files = format!("file://{}", folder.join("files").display());
+    let commands = commands
+        .replace(named, &format!("system={system}\n"))
+        .replace(LATEST, &files);
+    let (well, _) = ended(
+        Command::new("sh")
+            .args(["-c", &commands])
+            .current_dir(&place),
+    );
+    (well, place.join("spec-units"))
+}
+
+#[test]
+fn the_commands_of_the_readme_unpack_the_program_of_each_system() {
+    let folder = folder_with_a_release("installed");
+    for (system, target) in SYSTEMS {
+        let (well, program) = installed(&folder, system);
+        assert!(well, "{system}");
+        let line = "spec-units 0.10.0 (c0)";
+        assert_eq!(
+            fs::read_to_string(&program).unwrap(),
+            program_that_says(target, line)
+        );
+        assert_eq!(
+            ended(Command::new(&program).arg("--version")),
+            (true, format!("{line}\n"))
+        );
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn the_commands_of_the_readme_unpack_no_archive_that_differs_from_its_checksum() {
+    let folder = folder_with_a_release("changed");
+    change_a_byte_that_leaves_the_archive_readable(
+        &folder.join("files/spec-units-linux-amd64.tar.gz"),
+    );
+    let (well, program) = installed(&folder, "linux-amd64");
+    assert!(!well);
+    assert!(program.with_file_name("SHA256SUMS").exists());
+    assert!(!program.exists());
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn the_readme_installs_the_latest_release_before_it_builds_and_says_what_a_release_needs() {
+    let text = readme();
+    let place = |heading: &str| text.find(heading).unwrap();
+    assert!(place("\n## Installing\n") < place("\n## Building\n"));
+    assert!(commands_that_install().contains(LATEST));
+    let section = section_of_the_readme("\n## Installing\n");
+    let code = code_of(&section);
+    for (system, _) in SYSTEMS {
+        assert!(code.contains(&system), "{system}");
+    }
+    assert!(code.contains(&"releases/download/v0.1.0"));
+    assert!(section.contains("needs no Rust"));
+    assert!(section.split(". ").any(|sentence| {
+        sentence.contains("for Linux")
+            && sentence.contains("the C library of Ubuntu 24.04 or a newer one")
+    }));
+}
+
+#[test]
+fn each_sentence_of_the_readme_on_the_line_of_the_version_names_the_version_and_the_commit() {
+    let text = readme();
+    let sentences: Vec<&str> = text
+        .split("```")
+        .step_by(2)
+        .flat_map(|prose| prose.split("\n\n"))
+        .flat_map(|paragraph| paragraph.split(". "))
+        .filter(|sentence| sentence.contains("--version"))
+        .collect();
+    assert_ne!(sentences, Vec::<&str>::new());
+    for sentence in sentences {
+        for part in ["the version", "the commit"] {
+            assert!(sentence.contains(part), "{part}: {sentence}");
+        }
     }
 }
