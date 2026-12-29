@@ -876,16 +876,26 @@ fn the_step_of_the_lint_names_no_folder_to_run_in() {
     );
 }
 
+const STARTS_OF_THE_STEPS_THAT_PUT_A_TOOL_OF_THE_TESTS: [&str; 3] = [
+    "npm install --global \"@informalsystems/quint@",
+    "uses: actions/setup-java@",
+    "cargo install cargo-anneal",
+];
+
 #[test]
 fn the_step_of_the_lint_comes_after_node_and_before_the_tools_of_the_tests() {
     let lint = step_that_runs(LINT).0;
     assert!(step_that_runs("uses: actions/setup-node@").0 < lint);
-    for tool in [
-        "npm install --global \"@informalsystems/quint@",
-        "uses: actions/setup-java@",
-        "cargo install cargo-anneal",
-    ] {
+    for tool in STARTS_OF_THE_STEPS_THAT_PUT_A_TOOL_OF_THE_TESTS {
         assert!(lint < step_that_runs(tool).0, "{tool}");
+    }
+}
+
+#[test]
+fn the_step_that_checks_the_format_comes_before_the_tools_of_the_tests() {
+    let format = step_that_runs("cargo fmt --all --check").0;
+    for tool in STARTS_OF_THE_STEPS_THAT_PUT_A_TOOL_OF_THE_TESTS {
+        assert!(format < step_that_runs(tool).0, "{tool}");
     }
 }
 

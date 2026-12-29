@@ -85,7 +85,11 @@
 
 Searched: 8 requirements with 22 scenarios. The run returned 42 clauses, 7 of them not shown (5 of them in part), and 6 behaviors.
 
+A second run searched "The run checks the format of the code" alone, which the delta took in after the first: the step on the version holds a condition, and the scenario "The step runs for each pull request" of the main spec found none in the workflow. It returned 8 clauses, 2 of them not shown (1 of them in part), and no behavior.
+
 Ended: 2026-12-29T08:01:40Z
+
+Ended: 2026-12-29T08:15:52Z
 
 Cut:
 
@@ -106,6 +110,7 @@ Added:
 | "on Linux it needs the C library of Ubuntu 24.04 or a newer one" | | "What the section says" |
 | The readme goes on saying that `--version` prints the commit | "The readme says of `--version` what it prints", as the proposal lists the sentence among what changes | "The readme on the line" |
 | The readme gives no address for the version that a repository wrote down | "says how the address of one version is written", as the proposal has a repository write a version down | "What the section says" |
+| "before any tool of the tests is put there", of the step that checks the format | | "The tools of the tests after the format" |
 
 Asked:
 
@@ -117,5 +122,6 @@ Dropped:
 - A file of a release that someone replaces by hand, or a release that is deleted and made again. The proposal now speaks of the workflow, and the decision "A hand that changes a released file is not held back" says why.
 - A pull request whose base is changed to `main` after its check ran. The requirement "A pull request into main brings a new version" says when it is looked at.
 - Two pull requests into `main` with one version that both passed. The run of the release of the second fails, as "Only a new version is released" says, and the cost stands under the decision on new versions.
+- "for each pull request", of the step that checks the format, for a run that an earlier step ends: the step on the version stands before it and fails a pull request into `main` whose version is not new. The run fails all the same, and the format is checked in the run after the version was raised. The sentence stays as the main spec has it.
 
 Not searched: what this section names as added, the three sentences that it names as dropped, and the removed requirement of `output`.

@@ -29,6 +29,11 @@ The workflow runs `cargo fmt --all --check` for each pull request, with the rust
 - **WHEN** the steps of the workflow are read in their order
 - **THEN** the step that checks the format is the next step after the one that puts Rust on the runner
 
+#### Scenario: The tools of the tests after the format
+
+- **WHEN** the steps of the workflow are read in their order
+- **THEN** each step that puts `quint`, Java or `cargo-anneal` on the runner comes after the step that checks the format
+
 #### Scenario: Every file is in the format
 
 - **WHEN** every Rust file of the workspace is in the format that `cargo fmt --all` gives
