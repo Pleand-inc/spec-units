@@ -21,7 +21,7 @@ What this does not do:
 ## Impact
 
 - The new spec `releases`.
-- The spec `output`: the requirement on `--version`. The spec `repository`: the requirement on the runners of the workflows.
+- The spec `output`: the requirement on `--version`. The spec `repository`: the requirement on the runners of the workflows, and the requirement on the format of the code, whose scenario found no condition on a step of the workflow.
 - `.github/workflows/release.yml` is new, and `.github/workflows/check.yml` gets one step and two runners more for its check of workflows.
 - `src/main.rs`, and `README.md`: a section on installing, and the sentence on `--version`.
 - After the merge into `main`, the release and its tag are public, and a copy that someone took of it stays.
