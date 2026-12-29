@@ -26,11 +26,25 @@
     "name": "check_passes_a_unit_that_holds_its_files"
   },
   {
-    "requirement": "The binary names the commit it was built from",
+    "requirement": "The binary names its version and the commit it was built from",
+    "scenario": "A build that is told no commit",
+    "kind": "test",
+    "path": "tests/commands/json.rs",
+    "name": "a_binary_built_outside_a_clone_reports_its_version_and_no_named_commit"
+  },
+  {
+    "requirement": "The binary names its version and the commit it was built from",
+    "scenario": "The readme on the line",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "each_sentence_of_the_readme_on_the_line_of_the_version_names_the_version_and_the_commit"
+  },
+  {
+    "requirement": "The binary names its version and the commit it was built from",
     "scenario": "The version is asked",
     "kind": "test",
     "path": "tests/commands/json.rs",
-    "name": "the_binary_reports_the_commit_it_was_built_from"
+    "name": "the_binary_reports_its_version_and_the_commit_it_was_built_from"
   },
   {
     "requirement": "The fields of each version are held",

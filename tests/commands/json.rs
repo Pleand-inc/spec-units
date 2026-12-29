@@ -444,8 +444,49 @@ fn a_refusal_ends_with_one_and_a_pass_with_zero() {
     assert_eq!((code, printed.ok), (1, false));
 }
 
+fn version_of_the_package() -> &'static str {
+    include_str!("../../Cargo.toml")
+        .lines()
+        .find_map(|line| line.strip_prefix("version = \"")?.strip_suffix('"'))
+        .unwrap()
+}
+
 #[test]
-fn the_binary_reports_the_commit_it_was_built_from() {
+fn a_binary_built_outside_a_clone_reports_its_version_and_no_named_commit() {
+    let repo = Repo::bare("json-no-commit");
+    let copied = Command::new("cp")
+        .arg("-R")
+        .args(["Cargo.toml", "Cargo.lock", "build.rs", "src", "apply-core"])
+        .arg(&repo.root)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .status()
+        .unwrap();
+    assert!(copied.success());
+    let output = Command::new(env!("CARGO"))
+        .args(["run", "--quiet", "--locked", "--offline", "--target-dir"])
+        .arg(repo.root.join("target"))
+        .args(["--", "--version"])
+        .current_dir(&repo.root)
+        .env_remove("SPEC_UNITS_COMMIT")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!(
+            "spec-units {} (of no named commit)\n",
+            version_of_the_package()
+        )
+    );
+}
+
+#[test]
+fn the_binary_reports_its_version_and_the_commit_it_was_built_from() {
     let folder = env!("CARGO_MANIFEST_DIR");
     let output = Command::new("git")
         .arg("-C")
@@ -463,5 +504,8 @@ fn the_binary_reports_the_commit_it_was_built_from() {
     let repo = Repo::bare("json-version");
     let ran = repo.run(&["--version"]);
     assert_eq!(ran.code, 0);
-    assert_eq!(ran.out, format!("spec-units {expected}\n"));
+    assert_eq!(
+        ran.out,
+        format!("spec-units {} ({expected})\n", version_of_the_package())
+    );
 }
