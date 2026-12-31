@@ -1,0 +1,128 @@
+[
+  {
+    "requirement": "A sighting of the kind broken needs its requirement",
+    "scenario": "A broken requirement that is not there",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_refuses_the_kind_broken_for_a_requirement_that_no_main_spec_holds"
+  },
+  {
+    "requirement": "A sighting of the kind broken needs its requirement",
+    "scenario": "A requirement that waits to be written",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_takes_the_kind_waiting_for_a_requirement_that_no_main_spec_holds"
+  },
+  {
+    "requirement": "Find adds nothing beside a main spec that it cannot read",
+    "scenario": "The main spec cannot be read",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_refuses_both_kinds_beside_a_main_spec_that_it_cannot_read"
+  },
+  {
+    "requirement": "Find adds to no finding that it cannot read and to none of another requirement",
+    "scenario": "The finding has no title or is not text",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_adds_to_no_finding_without_a_title_and_to_none_that_is_not_text"
+  },
+  {
+    "requirement": "Find adds to no finding that it cannot read and to none of another requirement",
+    "scenario": "The finding holds the marks of a conflict",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_reports_each_line_of_the_finding_that_it_cannot_read"
+  },
+  {
+    "requirement": "Find adds to no finding that it cannot read and to none of another requirement",
+    "scenario": "The place belongs to a requirement of the main spec",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_refuses_a_waiting_requirement_at_the_place_of_one_of_the_main_spec"
+  },
+  {
+    "requirement": "Find adds to no finding that it cannot read and to none of another requirement",
+    "scenario": "The place holds another requirement",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_refuses_a_place_that_is_the_finding_of_another_requirement"
+  },
+  {
+    "requirement": "Find asks for no unit and no branch",
+    "scenario": "No unit is open on a shared branch",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_makes_a_finding_with_no_open_unit_whatever_is_checked_out"
+  },
+  {
+    "requirement": "Find asks for no unit and no branch",
+    "scenario": "The open unit fails the check",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_reads_no_open_unit"
+  },
+  {
+    "requirement": "Find refuses a name that gives no place",
+    "scenario": "A name does not fit",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_refuses_a_name_that_gives_no_place"
+  },
+  {
+    "requirement": "Find takes one spec, one requirement, one kind and one text",
+    "scenario": "Another command gets an option of find",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "another_command_with_an_option_of_find_ends_with_two_and_changes_no_file"
+  },
+  {
+    "requirement": "Find takes one spec, one requirement, one kind and one text",
+    "scenario": "Find is called wrongly",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "a_wrong_call_of_find_ends_with_two_and_changes_no_file"
+  },
+  {
+    "requirement": "Find writes a sighting at its requirement",
+    "scenario": "A requirement gets its first sighting",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_makes_the_finding_of_a_requirement_with_its_first_sighting"
+  },
+  {
+    "requirement": "Find writes a sighting at its requirement",
+    "scenario": "A requirement is seen again",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_adds_a_later_sighting_of_either_kind_after_the_lines_that_are_there"
+  },
+  {
+    "requirement": "Find writes a sighting at its requirement",
+    "scenario": "The same text is seen again",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_adds_a_sighting_with_the_words_of_one_that_is_there"
+  },
+  {
+    "requirement": "Find writes the whole sighting or nothing",
+    "scenario": "A finding that is there cannot be written",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_leaves_a_finding_that_it_cannot_write_as_it_was"
+  },
+  {
+    "requirement": "Find writes the whole sighting or nothing",
+    "scenario": "The file cannot be made after its folder",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_removes_the_folders_that_it_made_for_a_file_that_the_disk_does_not_take"
+  },
+  {
+    "requirement": "Find writes the whole sighting or nothing",
+    "scenario": "The folder of the finding cannot be made",
+    "kind": "test",
+    "path": "tests/commands/find.rs",
+    "name": "find_says_that_the_folder_of_the_finding_cannot_be_made"
+  }
+]

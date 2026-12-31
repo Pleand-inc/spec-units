@@ -28,6 +28,13 @@
     "name": "the_skill_places_the_apply_at_the_end_of_the_branch"
   },
   {
+    "requirement": "The skill says how a finding is settled",
+    "scenario": "The skill is read for the settling of a finding",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_says_how_a_finding_of_each_kind_is_settled"
+  },
+  {
     "requirement": "The skill says what the review of the scenarios is",
     "scenario": "Step 2 is read for the review",
     "kind": "test",
@@ -47,5 +54,12 @@
     "kind": "test",
     "path": "tests/repository.rs",
     "name": "the_skill_says_when_a_unit_gets_a_new_base"
+  },
+  {
+    "requirement": "The skill says where a thing met during a unit goes",
+    "scenario": "The skill is read for the place of a finding",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_skill_says_where_a_thing_met_during_a_unit_is_written"
   }
 ]

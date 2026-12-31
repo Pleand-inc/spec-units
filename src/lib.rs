@@ -1,6 +1,8 @@
 pub mod apply;
 pub mod check;
 pub mod day;
+pub mod find;
+pub mod finding;
 pub mod git;
 pub mod json;
 pub mod output;

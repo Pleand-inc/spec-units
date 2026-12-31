@@ -5,6 +5,8 @@ use std::process::ExitCode;
 use spec_units::apply::apply;
 use spec_units::check::{check, Problem};
 use spec_units::day::{is_a_day, today};
+use spec_units::find::{find, holds_a_line_break, Subject};
+use spec_units::finding::{Kind, Sighting};
 use spec_units::json::Json;
 use spec_units::output;
 use spec_units::rebase::rebase;
@@ -15,13 +17,20 @@ const USAGE: &str = "usage:
   spec-units check [--json]
   spec-units apply [<name>] [--date <YYYY-MM-DD>] [--json]
   spec-units rebase [<name>] --onto <commit> [--json]
+  spec-units find <spec> <requirement> --kind <broken|waiting> --seen <text> [--json]
   spec-units --version";
 
 struct Arguments {
     json: bool,
     date: Option<String>,
     onto: Option<String>,
+    kind: Option<Kind>,
+    seen: Option<String>,
     names: Vec<String>,
+}
+
+fn is_a_text_of_a_sighting(text: &str) -> bool {
+    !text.trim().is_empty() && !holds_a_line_break(text) && !text.starts_with("--")
 }
 
 fn arguments_of(rest: &[String]) -> Result<Arguments, String> {
@@ -29,6 +38,8 @@ fn arguments_of(rest: &[String]) -> Result<Arguments, String> {
         json: false,
         date: None,
         onto: None,
+        kind: None,
+        seen: None,
         names: Vec::new(),
     };
     let mut rest = rest.iter();
@@ -45,6 +56,27 @@ fn arguments_of(rest: &[String]) -> Result<Arguments, String> {
             "--onto" => match rest.next() {
                 Some(commit) if !commit.starts_with('-') => arguments.onto = Some(commit.clone()),
                 _ => return Err("--onto takes a commit".to_string()),
+            },
+            "--kind" if arguments.kind.is_some() => {
+                return Err("--kind is given twice".to_string());
+            }
+            "--kind" => match rest.next().and_then(|word| Kind::of(word)) {
+                Some(kind) => arguments.kind = Some(kind),
+                None => return Err("--kind takes broken or waiting".to_string()),
+            },
+            "--seen" if arguments.seen.is_some() => {
+                return Err("--seen is given twice".to_string());
+            }
+            "--seen" => match rest.next() {
+                Some(text) if is_a_text_of_a_sighting(text) => {
+                    arguments.seen = Some(text.trim().to_string());
+                }
+                _ => {
+                    return Err(
+                        "--seen takes a text on one line that does not begin with two hyphens"
+                            .to_string(),
+                    )
+                }
             },
             option if option.starts_with("--") => {
                 return Err(format!("the option {option} is not known"));
@@ -187,7 +219,51 @@ fn said_by_rebase(root: &Path, name: Option<&str>, revision: &str) -> Said {
     }
 }
 
+fn said_by_find(root: &Path, subject: Subject, sighting: &Sighting) -> Said {
+    let outcome = find(root, subject, sighting);
+    let object = output::of_find(&outcome);
+    match outcome {
+        Ok(found) => Said {
+            object,
+            lines: output::lines_of_find(&found),
+            problems: Vec::new(),
+        },
+        Err(problems) => Said {
+            object,
+            lines: Vec::new(),
+            problems,
+        },
+    }
+}
+
+fn run_find(arguments: &Arguments, root: &Path) -> ExitCode {
+    let ([spec, requirement], Some(kind), Some(text), None, None) = (
+        arguments.names.as_slice(),
+        arguments.kind,
+        &arguments.seen,
+        &arguments.date,
+        &arguments.onto,
+    ) else {
+        return misuse(
+            "find takes the name of a spec, the name of a requirement, a kind after --kind and a text after --seen, no day and no commit",
+        );
+    };
+    let sighting = Sighting {
+        kind,
+        day: today(),
+        text: text.clone(),
+    };
+    let subject = Subject::of(spec, requirement);
+    finish(arguments.json, &said_by_find(root, subject, &sighting))
+}
+
 fn run(command: &str, arguments: &Arguments, root: &Path) -> ExitCode {
+    if command == "find" {
+        return run_find(arguments, root);
+    }
+    if arguments.kind.is_some() || arguments.seen.is_some() {
+        return misuse("--kind and --seen are options of find");
+    }
     let names = arguments.names.as_slice();
     match (command, names, &arguments.date, &arguments.onto) {
         ("start", [name], None, None) => finish(arguments.json, &said_by_start(root, name)),

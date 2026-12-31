@@ -5,24 +5,39 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 const MODEL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/models/unit-life.qnt");
-const WITH_ONE_RULE_LEFT_OUT: [(&str, &str); 4] = [
+const WITH_ONE_RULE_LEFT_OUT: [(&str, &str); 6] = [
     ("secondStartTaken", "secondStartLeavesTwoOpenUnitsTest"),
     ("sharedBranchTaken", "startOnASharedBranchIsTakenTest"),
     ("uncheckedApplied", "unitThatFailsTheCheckIsAppliedTest"),
     ("changedApplied", "unitWhoseRequirementChangedIsAppliedTest"),
+    (
+        "brokenApplied",
+        "unitWithABrokenFindingOnItsRequirementIsAppliedTest",
+    ),
+    ("secondFindingKept", "secondSightingAddsAFindingTest"),
+];
+const RUNS_OF_THE_FINDINGS: [&str; 7] = [
+    "unitWithABrokenFindingOnItsRequirementIsNotAppliedTest",
+    "unitIsAppliedAfterItSettledItsFindingTest",
+    "unitIsAppliedOverABrokenFindingOfAnotherRequirementTest",
+    "unitIsAppliedOverAWaitingFindingOfItsRequirementTest",
+    "unitSettlesNoFindingOfARequirementItDoesNotTouchTest",
+    "secondSightingAddsNoFindingTest",
+    "waitingFindingLeavesWhenItIsClosedTest",
 ];
 const RUNS_OF_A_REBASE: [&str; 3] = [
     "changedUnitIsAppliedAfterItsRebaseTest",
     "unitChangedAfterItsRebaseIsNotAppliedTest",
     "rebaseWithNoOpenUnitIsRefusedTest",
 ];
-const RUNS_OF_THE_MODEL_AS_BUILT: [&str; 6] = [
+const RUNS_OF_THE_MODEL_AS_BUILT: [&str; 7] = [
     "wholeUnitIsAppliedTest",
     "secondStartIsRefusedTest",
     "startOnASharedBranchIsRefusedTest",
     "unitThatFailsTheCheckIsNotAppliedTest",
     "unitWithTasksIsNotAppliedTest",
     "unitWhoseRequirementChangedIsNotAppliedTest",
+    "unitWithABrokenFindingOnItsRequirementIsNotAppliedTest",
 ];
 
 fn scratch(label: &str) -> PathBuf {
@@ -98,6 +113,11 @@ fn the_model_as_built_refuses_what_breaks_a_rule_in_its_runs() {
 #[test]
 fn the_model_as_built_moves_the_beginning_of_a_unit_in_its_runs_of_a_rebase() {
     assert_the_model_as_built_passes("rebases", &RUNS_OF_A_REBASE);
+}
+
+#[test]
+fn the_model_as_built_writes_settles_and_closes_findings_in_its_runs() {
+    assert_the_model_as_built_passes("findings", &RUNS_OF_THE_FINDINGS);
 }
 
 #[test]

@@ -141,6 +141,27 @@
     "name": "the_readme_lists_the_command_that_gives_a_new_base_and_says_when_it_is_run"
   },
   {
+    "requirement": "The readme says where a finding goes",
+    "scenario": "The commands are read for find",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_lists_the_command_find_and_says_what_becomes_of_a_finding"
+  },
+  {
+    "requirement": "The readme says where a finding goes",
+    "scenario": "The form of a finding is shown",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_readme_shows_a_finding_that_the_tool_reads"
+  },
+  {
+    "requirement": "The readme says where a finding goes",
+    "scenario": "The places are read for the finding",
+    "kind": "test",
+    "path": "tests/repository.rs",
+    "name": "the_places_of_the_readme_hold_the_place_of_a_finding"
+  },
+  {
     "requirement": "The readme says where the toolchain of anneal runs",
     "scenario": "The check of a pull request",
     "kind": "test",

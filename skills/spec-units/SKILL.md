@@ -39,7 +39,17 @@ A session takes 12 steps in four stages. It takes the stage that the work is at.
 11. Reconcile the change with the unit: say which files change, and in which order.
 12. Change one file at a time, and run `spec-units check` after each.
 
+## Findings
+
+A thing that the work meets and that the unit was not started for is written with `spec-units find <spec> <requirement> --kind <kind> --seen <text>`, and not into a list outside the repository. The kind is `broken` for a requirement that the code does not keep, and `waiting` for what cannot be settled now, because the check needs the merge, because the spec does not hold the requirement yet, or because a person owes an answer. The command takes the requirement by the name that the spec gives it, and a thing that was seen before is written at the same requirement. For a requirement that the spec does not hold yet, read the findings of that spec in `findings/<spec>/` first, and take the name that one of them gives it. A finding that is met while no unit is open is written in a branch of its own. In a conflict in a finding, keep both sides.
+
+A unit that modifies, removes or renames a requirement with a sighting of the kind `broken` mends the fault and takes those sightings out before `spec-units apply`. A unit that mends a fault modifies its requirement in a delta, with a scenario that shows the fault. A sighting of the kind `broken` that turns out to be wrong is taken out in the same way, by a unit whose delta names the requirement. Remove a file with no sighting left.
+
+A sighting of the kind `waiting` is taken out in any branch, by the unit that adds its requirement or in a commit whose message says what was seen. A unit that renames or removes a requirement gives its waiting finding the new name, in the title and in the name of the file, or takes it out.
+
 ## Files
+
+A finding is the file `findings/<spec>/<requirement>.md`. It starts with the title `# <requirement>`, and each sighting is one line such as `- broken 2026-12-30: <text>`.
 
 A spec starts with a title, a section `## Purpose` and a section `## Requirements`. A requirement is a heading `### Requirement: <name>` with its text and one scenario or more. A scenario is a heading `#### Scenario: <name>` with its lines.
 
