@@ -3,6 +3,7 @@
 mod apply;
 mod check;
 mod common;
+mod find;
 mod json;
 mod life;
 mod rebase;

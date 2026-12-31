@@ -1,11 +1,13 @@
 use crate::apply::Applied;
 use crate::check::{Problem, Report, UnitRead};
+use crate::find::Found;
+use crate::finding::Kind;
 use crate::json::Json;
 use crate::rebase::Rebased;
 use crate::start::Started;
 use crate::text::{purpose_in, Requirement};
 
-pub const VERSION: usize = 3;
+pub const VERSION: usize = 4;
 
 fn problem(problem: &Problem) -> Json {
     Json::Object(vec![
@@ -146,6 +148,11 @@ pub fn of_check(outcome: &Result<Report, Vec<Problem>>) -> Json {
                 .collect();
             fields.push(("specs", Json::List(specs)));
             fields.push(("units", Json::List(report.units.iter().map(unit).collect())));
+            let counts = [Kind::Broken, Kind::Waiting].map(|kind| {
+                let count = report.count_of_requirements_seen(kind);
+                (kind.word(), Json::Number(count))
+            });
+            fields.push(("findings", Json::Object(counts.into())));
             fields.push(("problems", problems(&report.problems)));
             Json::Object(fields)
         }
@@ -153,6 +160,7 @@ pub fn of_check(outcome: &Result<Report, Vec<Problem>>) -> Json {
             let mut fields = head("check", false);
             fields.push(("specs", Json::List(Vec::new())));
             fields.push(("units", Json::List(Vec::new())));
+            fields.push(("findings", Json::Null));
             fields.push(("problems", problems(list)));
             Json::Object(fields)
         }
@@ -218,6 +226,31 @@ pub fn of_rebase(outcome: &Result<Rebased, Vec<Problem>>) -> Json {
     Json::Object(fields)
 }
 
+#[must_use]
+pub fn of_find(outcome: &Result<Found, Vec<Problem>>) -> Json {
+    let mut fields = head("find", outcome.is_ok());
+    match outcome {
+        Ok(found) => {
+            fields.push((
+                "finding",
+                Json::Object(vec![
+                    ("spec", Json::text(&found.subject.spec)),
+                    ("requirement", Json::text(&found.subject.requirement)),
+                    ("path", Json::text(&found.path)),
+                    ("created", Json::Bool(found.created)),
+                    ("sightings", Json::Number(found.sightings)),
+                ]),
+            ));
+            fields.push(("problems", problems(&[])));
+        }
+        Err(list) => {
+            fields.push(("finding", Json::Null));
+            fields.push(("problems", problems(list)));
+        }
+    }
+    Json::Object(fields)
+}
+
 fn listed(items: &[&str]) -> String {
     match items {
         [] => String::new(),
@@ -252,9 +285,14 @@ pub fn lines_of_check(report: &Report) -> Vec<String> {
         }
     }
     lines.push(format!(
-        "read {} and {}: {}",
+        "read {} and {}, with {} broken and {} waiting: {}",
         counted(report.specs.len(), "spec"),
         counted(report.units.len(), "open unit"),
+        counted(
+            report.count_of_requirements_seen(Kind::Broken),
+            "requirement"
+        ),
+        report.count_of_requirements_seen(Kind::Waiting),
         match report.problems.len() {
             0 => "no problem".to_string(),
             count => counted(count, "problem"),
@@ -290,6 +328,16 @@ pub fn lines_of_apply(applied: &Applied) -> Vec<String> {
         applied.unit, applied.filed
     ));
     lines
+}
+
+#[must_use]
+pub fn lines_of_find(found: &Found) -> Vec<String> {
+    vec![format!(
+        "{} {}: {}",
+        if found.created { "made" } else { "wrote" },
+        found.path,
+        counted(found.sightings, "sighting")
+    )]
 }
 
 #[must_use]

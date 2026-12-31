@@ -35,6 +35,48 @@
     "name": "apply_refuses_a_unit_whose_beginning_it_cannot_find"
   },
   {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "A finding of another requirement cannot be read",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_prints_what_check_prints_of_a_finding_that_no_delta_names"
+  },
+  {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "A requirement is broken and changed",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_names_a_requirement_that_changed_and_is_broken_for_both"
+  },
+  {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "Another requirement is broken",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_leaves_a_broken_finding_of_a_requirement_that_no_delta_names"
+  },
+  {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "The requirement of the unit waits",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_leaves_the_waiting_findings_of_the_requirements_of_the_unit_as_they_were"
+  },
+  {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "The requirements of the unit are broken",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_refuses_a_unit_for_each_requirement_that_it_leaves_broken"
+  },
+  {
+    "requirement": "Apply refuses a unit that leaves its requirement broken",
+    "scenario": "The unit settled its finding",
+    "kind": "test",
+    "path": "tests/commands/apply.rs",
+    "name": "apply_files_a_unit_that_settled_the_finding_of_its_requirement"
+  },
+  {
     "requirement": "Apply refuses what check fails",
     "scenario": "The unit lacks a design",
     "kind": "test",

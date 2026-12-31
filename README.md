@@ -11,6 +11,7 @@ A spec says what a part of the repository does, as requirements with scenarios. 
 | `specs/<name>/spec.md` | a main spec |
 | `units/open/<unit>/` | an open unit: `proposal.md`, `design.md`, `base` and `specs/<name>/spec.md` for each spec it changes |
 | `units/filed/<day>-<unit>/` | a unit that was applied on that day |
+| `findings/<spec>/<requirement>.md` | a finding: what is known to be broken at a requirement, or to wait there |
 
 ## Commands
 
@@ -19,16 +20,21 @@ spec-units start <name>
 spec-units check
 spec-units apply [<name>] [--date <YYYY-MM-DD>]
 spec-units rebase [<name>] --onto <commit>
+spec-units find <spec> <requirement> --kind <broken|waiting> --seen <text>
 spec-units --version
 ```
 
 `start` makes the folder of a unit on the work branch that is checked out, and writes the commit it begins at into `base`. It refuses a name in use, a branch that already holds an open unit, and the branches `develop` and `main`.
 
-`check` reads the main specs and the open units. It fails when a unit lacks its proposal, its design or a spec delta, when its design holds no section `## Scenario review` with a line such as `Ended: 2026-12-17T09:09:41Z`, when a unit holds `tasks.md` or boxes to tick, when a delta does not fit the main spec, and when a requirement has no scenario.
+`check` reads the main specs, the open units and the findings. It fails when a unit lacks its proposal, its design or a spec delta, when its design holds no section `## Scenario review` with a line such as `Ended: 2026-12-17T09:09:41Z`, when a unit holds `tasks.md` or boxes to tick, when a delta does not fit the main spec, when a requirement has no scenario, and when a finding cannot be read, holds no sighting or says that a requirement is broken that the main spec does not hold. Its last line counts the requirements that are broken and those that wait. A count is no problem and changes no exit code.
 
-`apply` refuses a unit that `check` fails, and a unit whose requirements changed in the main spec after it began. Otherwise it writes the deltas into the main specs and moves the unit to `units/filed/`. It writes the whole result or changes no file.
+`apply` refuses a unit that `check` fails, a unit whose requirements changed in the main spec after it began, and a unit whose requirements are broken. Otherwise it writes the deltas into the main specs and moves the unit to `units/filed/`. It writes the whole result or changes no file.
 
 `rebase` writes a new commit into `base` and changes no other file. Run it after a delta was written again on a requirement that the base branch changed: the command does not read the delta, and from then on `apply` compares with the text at the new commit. `<commit>` is a commit of the base branch that holds the changed requirement and that the work branch took in. The command refuses a revision that names no commit, a commit that is not reachable from `HEAD` and a commit that holds the folder of the unit.
+
+`find` writes what was seen at a requirement, a sighting, into the finding of that requirement. It makes the file at the first sighting, and a second sighting goes into the same file. The kind `broken` is for a requirement that the code does not keep. The kind `waiting` is for what cannot be settled now, because the check needs the merge, because the spec does not hold the requirement yet, or because a person owes an answer. The command needs no open unit. A thing that is met during a unit, and that the unit was not started for, is written as a finding and not into a list outside the repository.
+
+A unit settles the findings of its requirements: `apply` refuses a unit that modifies, removes or renames a requirement with a sighting of the kind `broken`. The unit mends the fault and takes those sightings out by hand, and removes the file when no sighting is left. `check` fails a sighting of the kind `broken` that was removed since the commit in `base` while no delta names its requirement. A sighting of the kind `waiting` stops no unit and is taken out in any branch.
 
 Each command takes `--json` and then prints one JSON object with a `version`. A command ends with 0 when it did its work, with 1 when it refused, and with 2 when it was called wrongly.
 
@@ -75,6 +81,17 @@ The tool prints a word for the night.
 
 A delta may also hold `## MODIFIED Requirements`, with each requirement written whole, and `## REMOVED Requirements`. A delta that makes a new spec starts with `## Purpose`.
 
+## A finding
+
+```markdown
+# The tool greets by name
+
+- broken 2026-12-30: Ada is greeted as ADA
+- waiting 2026-12-31: the greeting in the log of the release
+```
+
+The name of the file is the name of the requirement in lower case, with a hyphen for each run of characters that are neither letters nor digits: `findings/greeting/the-tool-greets-by-name.md`.
+
 ## Installing
 
 A release holds the built program and needs no Rust. These commands put the program of the latest one into the current folder, and stop when the archive differs from its checksum. `system` is `darwin-arm64`, `darwin-amd64`, `linux-arm64` or `linux-amd64`. The programs for Linux need the C library of Ubuntu 24.04 or a newer one.
@@ -106,9 +123,9 @@ cargo test --workspace
 
 The tests call `git`, `quint` and `cargo-anneal`, and the search of the model needs Java.
 
-A test replays traces of the model `models/unit-life.qnt` against the binary, and four changed models must each differ from it. Name the `quint` to use in `QUINT` when it is not on the `PATH`.
+A test replays traces of the model `models/unit-life.qnt` against the binary, and six changed models must each differ from it. Name the `quint` to use in `QUINT` when it is not on the `PATH`.
 
-A test runs the runs of the model: the model as built refuses each step that breaks a rule, and each of the four changed models reaches a state that breaks the invariant. Another searches every state of the model with `quint verify` and TLC: the model as built has to pass, and each changed model has to give a counterexample. `quint` fetches the checker the first time, and the search covers the model, with its two names of units and its four branches, not the binary.
+A test runs the runs of the model: the model as built refuses each step that breaks a rule, and each of the six changed models reaches a state that breaks the invariant. Another searches every state of the model with `quint verify` and TLC: the model as built has to pass, and each changed model has to give a counterexample. `quint` fetches the checker the first time, and the search covers the model, with its two names of units, its two requirements and its four branches, not the binary.
 
 A test runs `cargo anneal verify` on `apply-core`, and nine changed cores each have to fail it. Run `cargo anneal setup` once before the tests: it fetches the toolchain of anneal, and the tests of the proof fail without it. The toolchain is built for x86-64 Linux with glibc alone. On another computer `cargo anneal setup` fetches nothing and the tests that run `cargo anneal verify` fail; the check of a pull request runs them. Name the `cargo-anneal` to use in `CARGO_ANNEAL` when it is not on the `PATH`. The proof was written against `cargo-anneal` 0.2.0-alpha.18.
 

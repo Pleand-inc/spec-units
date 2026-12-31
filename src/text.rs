@@ -28,6 +28,15 @@ pub struct Spec {
     pub tail: String,
 }
 
+impl Spec {
+    #[must_use]
+    pub fn holds(&self, requirement: &str) -> bool {
+        self.requirements
+            .iter()
+            .any(|held| held.name == requirement)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rename {
     pub from: String,

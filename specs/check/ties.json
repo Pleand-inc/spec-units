@@ -14,6 +14,76 @@
     "name": "check_fails_a_unit_that_holds_steps_to_tick"
   },
   {
+    "requirement": "Check counts the requirements that are broken and those that wait",
+    "scenario": "A finding that cannot be read is not counted",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_counts_no_requirement_of_a_finding_that_it_cannot_read"
+  },
+  {
+    "requirement": "Check counts the requirements that are broken and those that wait",
+    "scenario": "One requirement is broken and none waits",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_counts_one_broken_requirement_and_none_that_waits"
+  },
+  {
+    "requirement": "Check counts the requirements that are broken and those that wait",
+    "scenario": "Requirements are broken and wait",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_counts_a_requirement_once_for_each_kind_that_its_finding_holds"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "A removal that check cannot see",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reports_no_removal_with_no_open_unit_or_of_a_finding_from_after_the_base"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "A waiting finding is removed",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_the_removal_of_a_waiting_finding"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "The base branch settled the finding",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reports_a_finding_that_the_base_branch_settled_until_the_rebase_of_the_unit"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "The commit of the beginning is not in the repository",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reports_no_removal_since_a_commit_that_the_repository_does_not_hold"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "The finding of a touched requirement is removed",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_the_removal_of_the_findings_of_touched_requirements"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "The finding of an untouched requirement is removed",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_broken_finding_of_an_untouched_requirement_that_was_removed_or_made_waiting"
+  },
+  {
+    "requirement": "Check fails a broken finding that was removed without a delta",
+    "scenario": "Two units are open",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_takes_the_delta_of_any_open_unit_for_a_removal_and_else_names_each_unit"
+  },
+  {
     "requirement": "Check fails a design without a review that ended",
     "scenario": "A design without the section",
     "kind": "test",
@@ -84,6 +154,41 @@
     "name": "check_takes_no_review_from_a_fenced_block"
   },
   {
+    "requirement": "Check fails a finding that does not fit",
+    "scenario": "A broken finding of no requirement",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_broken_finding_whose_requirement_no_main_spec_holds"
+  },
+  {
+    "requirement": "Check fails a finding that does not fit",
+    "scenario": "A finding is not in its form",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_each_finding_that_is_not_in_its_form"
+  },
+  {
+    "requirement": "Check fails a finding that does not fit",
+    "scenario": "A finding with two lines that it cannot read",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_reports_each_line_of_a_finding_that_it_cannot_read"
+  },
+  {
+    "requirement": "Check fails a finding that does not fit",
+    "scenario": "A finding without a sighting",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_fails_a_finding_without_a_sighting_and_counts_it_with_the_other_problems"
+  },
+  {
+    "requirement": "Check fails a finding that does not fit",
+    "scenario": "A waiting finding of no requirement",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_passes_a_waiting_finding_whose_requirement_no_main_spec_holds"
+  },
+  {
     "requirement": "Check fits each delta to its main spec",
     "scenario": "A delta adds a requirement that is there",
     "kind": "test",
@@ -103,6 +208,20 @@
     "kind": "test",
     "path": "tests/commands/check.rs",
     "name": "check_fails_a_delta_that_names_a_requirement_the_main_spec_lacks"
+  },
+  {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "A finding beside a whole unit",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_counts_a_broken_requirement_beside_a_whole_unit_and_passes"
+  },
+  {
+    "requirement": "Check reads the specs and the open units and changes no file",
+    "scenario": "A main spec or a delta is not text",
+    "kind": "test",
+    "path": "tests/commands/check.rs",
+    "name": "check_prints_no_last_line_beside_a_file_of_a_spec_that_is_not_text"
   },
   {
     "requirement": "Check reads the specs and the open units and changes no file",

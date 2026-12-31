@@ -10,11 +10,14 @@ use spec_units::output::VERSION;
 use crate::common::{Printed, Repo, DESIGN};
 
 const FIELDS_OF_VERSION_2: &str = include_str!("../fields/version-2.txt");
-const FIELDS: [(usize, &str); 3] = [
+const FIELDS_OF_VERSION_3: &str = include_str!("../fields/version-3.txt");
+const FIELDS: [(usize, &str); 4] = [
     (1, include_str!("../fields/version-1.txt")),
     (2, FIELDS_OF_VERSION_2),
-    (3, include_str!("../fields/version-3.txt")),
+    (3, FIELDS_OF_VERSION_3),
+    (4, include_str!("../fields/version-4.txt")),
 ];
+const NOT_TEXT: [u8; 5] = [0x23, 0x20, 0xff, 0xfe, 0x0a];
 
 #[derive(Deserialize)]
 struct RequirementPrinted {
@@ -32,9 +35,30 @@ struct SpecPrinted {
     requirements: Vec<RequirementPrinted>,
 }
 
+#[derive(Debug, Deserialize, PartialEq)]
+struct Counts {
+    broken: usize,
+    waiting: usize,
+}
+
 #[derive(Deserialize)]
 struct CheckPrinted {
     specs: Vec<SpecPrinted>,
+    findings: Option<Counts>,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct FindingPrinted {
+    spec: String,
+    requirement: String,
+    path: String,
+    created: bool,
+    sightings: usize,
+}
+
+#[derive(Deserialize)]
+struct FindPrinted {
+    finding: Option<FindingPrinted>,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -194,7 +218,50 @@ fn outputs() -> Vec<(&'static str, String)> {
 
     let repo = Repo::on_branch("json-no-unit", "feat/polite");
     outputs.push(("rebase", repo.line_of_json(&rebase).1));
+
+    outputs.extend(outputs_of_find(&repo));
+    repo.write_bytes("specs/greeting/spec.md", &NOT_TEXT);
+    outputs.push(("check", repo.line_of_json(&["check"]).1));
     outputs
+}
+
+fn outputs_of_find(repo: &Repo) -> Vec<(&'static str, String)> {
+    let mut outputs = Vec::new();
+    for requirement in [
+        "The tool greets by name",
+        "The tool greets by name",
+        "The tool greets nobody",
+    ] {
+        outputs.push(find_in(repo, requirement));
+    }
+    repo.write("findings/greeting/the-tool-greets-by-name.md", "x\n");
+    outputs.push(find_in(repo, "The tool greets by name"));
+    outputs
+}
+
+fn find_in(repo: &Repo, requirement: &str) -> (&'static str, String) {
+    let call = [
+        "find",
+        "greeting",
+        requirement,
+        "--kind",
+        "broken",
+        "--seen",
+        "x",
+    ];
+    ("find", repo.line_of_json(&call).1)
+}
+
+fn fields_of(command: &str, fields: &str) -> Vec<String> {
+    fields
+        .lines()
+        .filter(|field| {
+            field
+                .strip_prefix(command)
+                .is_some_and(|rest| rest.starts_with([':', '.']))
+        })
+        .map(str::to_string)
+        .collect()
 }
 
 fn fields_now() -> String {
@@ -233,14 +300,121 @@ fn the_fields_of_this_version_are_the_fields_held_for_it() {
 }
 
 #[test]
-fn start_check_and_apply_print_the_fields_of_version_2() {
+fn start_check_apply_and_rebase_print_the_fields_that_they_printed_before() {
     let now = fields_now();
-    let of_the_three: Vec<&str> = now
-        .lines()
-        .filter(|field| !field.starts_with("rebase"))
-        .collect();
-    let held: Vec<&str> = FIELDS_OF_VERSION_2.lines().collect();
-    assert_eq!(of_the_three, held);
+    for (command, held) in [
+        ("start", FIELDS_OF_VERSION_2),
+        ("apply", FIELDS_OF_VERSION_2),
+        ("rebase", FIELDS_OF_VERSION_3),
+    ] {
+        assert_eq!(fields_of(command, &now), fields_of(command, held));
+    }
+    let (counts, others): (Vec<String>, Vec<String>) = fields_of("check", &now)
+        .into_iter()
+        .partition(|field| field.starts_with("check.findings"));
+    assert_eq!(others, fields_of("check", FIELDS_OF_VERSION_2));
+    assert_eq!(
+        counts,
+        [
+            "check.findings: null or object",
+            "check.findings.broken: number",
+            "check.findings.waiting: number"
+        ]
+    );
+}
+
+fn counts_of_check(repo: &Repo) -> (i32, Option<Counts>) {
+    let (code, line) = repo.line_of_json(&["check"]);
+    let printed: CheckPrinted = serde_json::from_str(&line).unwrap();
+    (code, printed.findings)
+}
+
+#[test]
+fn check_prints_the_counts_of_its_last_line() {
+    let repo = Repo::on_branch("json-counts", "feat/polite");
+    repo.write(
+        "findings/greeting/the-tool-greets-by-name.md",
+        "# The tool greets by name\n\n- broken 2026-12-29: x\n- broken 2026-12-30: y\n- waiting 2026-12-31: z\n",
+    );
+    let second = "# The tool greets a crowd\n\n- waiting 2026-12-30: x\n";
+    let place = "findings/greeting/the-tool-greets-a-crowd.md";
+    repo.write(place, second);
+    let counts = |broken, waiting| Some(Counts { broken, waiting });
+    assert_eq!(counts_of_check(&repo), (0, counts(1, 2)));
+    let (_, printed) = repo.json(&["check"]);
+    assert!(printed.ok);
+    assert_eq!(printed.problems, []);
+    repo.write(place, &format!("{second}<<<<<<< HEAD\n"));
+    assert_eq!(counts_of_check(&repo), (1, counts(1, 1)));
+}
+
+#[test]
+fn check_prints_the_counts_beside_a_main_spec_without_its_sections() {
+    let repo = Repo::on_branch("json-counts-spec", "feat/polite");
+    repo.write(
+        "specs/greeting/spec.md",
+        "# greeting\n\n## Purpose\n\nThe tool greets.\n",
+    );
+    repo.write("findings/later/a.md", "# A\n\n- waiting 2026-12-30: x\n");
+    assert_eq!(repo.kinds(&["check"]), ["spec-unreadable"]);
+    assert_eq!(
+        counts_of_check(&repo).1,
+        Some(Counts {
+            broken: 0,
+            waiting: 1
+        })
+    );
+}
+
+#[test]
+fn check_prints_null_for_the_counts_beside_a_file_of_a_spec_that_is_not_text() {
+    for path in [
+        "specs/greeting/spec.md",
+        "units/open/polite/specs/greeting/spec.md",
+    ] {
+        let repo = Repo::with_a_unit("json-counts-null");
+        repo.write_bytes(path, &NOT_TEXT);
+        assert_eq!(repo.kinds(&["check"]), ["unreadable"], "{path}");
+        assert_eq!(counts_of_check(&repo), (1, None), "{path}");
+    }
+}
+
+#[test]
+fn find_prints_the_finding_with_whether_it_made_the_file_and_the_count_of_sightings() {
+    let repo = Repo::on_branch("json-found", "feat/polite");
+    for (created, sightings) in [(true, 1), (false, 2)] {
+        let (_, line) = find_in(&repo, "The tool greets by name");
+        let printed: FindPrinted = serde_json::from_str(&line).unwrap();
+        assert_eq!(
+            printed.finding,
+            Some(FindingPrinted {
+                spec: "greeting".to_string(),
+                requirement: "The tool greets by name".to_string(),
+                path: "findings/greeting/the-tool-greets-by-name.md".to_string(),
+                created,
+                sightings,
+            })
+        );
+    }
+}
+
+#[test]
+fn find_prints_null_and_the_requirement_that_the_main_spec_does_not_hold() {
+    let repo = Repo::on_branch("json-not-found", "feat/polite");
+    let (_, line) = find_in(&repo, "The tool greets nobody");
+    let printed: FindPrinted = serde_json::from_str(&line).unwrap();
+    assert_eq!(printed.finding, None);
+    let printed: Printed = serde_json::from_str(&line).unwrap();
+    assert!(!printed.ok);
+    assert_eq!(printed.problems.len(), 1);
+    let problem = &printed.problems[0];
+    assert_eq!(problem.kind, "requirement-missing");
+    assert_eq!(problem.unit, None);
+    assert_eq!(problem.spec.as_deref(), Some("greeting"));
+    assert_eq!(
+        problem.requirement.as_deref(),
+        Some("The tool greets nobody")
+    );
 }
 
 #[test]

@@ -217,7 +217,7 @@ impl Drop for Repo {
     }
 }
 
-pub fn make_empty(folder: &Path) {
+fn make_empty(folder: &Path) {
     if folder.exists() {
         fs::remove_dir_all(folder).unwrap();
     }
@@ -269,16 +269,30 @@ impl Repo {
 
     pub fn with_a_unit(label: &str) -> Repo {
         let repo = Repo::on_branch(label, "feat/polite");
-        let ran = repo.run(&["start", "polite"]);
+        repo.open_a_unit();
+        repo
+    }
+
+    pub fn with_a_unit_after_the_findings(label: &str, findings: &[(&str, &str)]) -> Repo {
+        let repo = Repo::on_branch(label, "feat/polite");
+        for (place, text) in findings {
+            repo.write(&format!("findings/{place}.md"), text);
+        }
+        repo.commit("the findings");
+        repo.open_a_unit();
+        repo
+    }
+
+    fn open_a_unit(&self) {
+        let ran = self.run(&["start", "polite"]);
         assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
-        repo.write(
+        self.write(
             "units/open/polite/proposal.md",
             "# Polite\n\nGreet with a title.\n",
         );
-        repo.write("units/open/polite/design.md", DESIGN);
-        repo.write("units/open/polite/specs/greeting/spec.md", GREETING_DELTA);
-        repo.write("units/open/polite/specs/farewell/spec.md", FAREWELL_DELTA);
-        repo
+        self.write("units/open/polite/design.md", DESIGN);
+        self.write("units/open/polite/specs/greeting/spec.md", GREETING_DELTA);
+        self.write("units/open/polite/specs/farewell/spec.md", FAREWELL_DELTA);
     }
 
     pub fn git(&self, arguments: &[&str]) -> String {

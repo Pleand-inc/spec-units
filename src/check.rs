@@ -2,7 +2,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::plan::applied;
+use crate::finding::{place_named_by, FindingRead, Kind, FINDINGS};
+use crate::git;
+use crate::plan::{applied, touched_by};
 use crate::text::{delta_of, holds_a_review_that_ended, spec_of, Delta, Spec};
 
 pub const SPECS: &str = "specs";
@@ -97,7 +99,20 @@ pub struct UnitRead {
 pub struct Report {
     pub specs: Vec<SpecRead>,
     pub units: Vec<UnitRead>,
+    pub findings: Vec<FindingRead>,
     pub problems: Vec<Problem>,
+}
+
+impl Report {
+    #[must_use]
+    pub fn count_of_requirements_seen(&self, kind: Kind) -> usize {
+        self.findings
+            .iter()
+            .filter(|finding| {
+                finding.faults.is_empty() && finding.line_of_the_first(kind).is_some()
+            })
+            .count()
+    }
 }
 
 fn folders_in(folder: &Path) -> io::Result<Vec<String>> {
@@ -403,14 +418,14 @@ impl UnitBeingRead {
                 .iter()
                 .find(|spec| spec.name == capability)
                 .map(|spec| &spec.spec);
-            let (_, findings) = applied(&capability, main, &delta);
-            for finding in findings {
+            let (_, misfits) = applied(&capability, main, &delta);
+            for misfit in misfits {
                 self.problems.push(
-                    Problem::at(finding.kind, &path, finding.message)
+                    Problem::at(misfit.kind, &path, misfit.message)
                         .of_unit(&self.name)
                         .of_spec(&capability)
-                        .of_requirement(finding.requirement.as_deref())
-                        .on_line(finding.line),
+                        .of_requirement(misfit.requirement.as_deref())
+                        .on_line(misfit.line),
                 );
             }
         }
@@ -471,6 +486,124 @@ fn read_unit(root: &Path, name: &str, specs: &[SpecRead]) -> io::Result<(UnitRea
     Ok((read, unit.problems))
 }
 
+fn read_findings(root: &Path) -> io::Result<Vec<FindingRead>> {
+    let mut findings = Vec::new();
+    for spec in folders_in(&root.join(FINDINGS))? {
+        for file in files_in(&root.join(FINDINGS).join(&spec))? {
+            if let Some(place) = place_named_by(&file) {
+                findings.push(FindingRead::of_file(root, &spec, place));
+            }
+        }
+    }
+    Ok(findings)
+}
+
+fn without_a_sighting(finding: &FindingRead) -> Option<Problem> {
+    let requirement = finding.requirement.as_deref()?;
+    let is_a_title_alone = finding.faults.is_empty() && finding.sightings.is_empty();
+    is_a_title_alone.then(|| {
+        finding
+            .problem(
+                "finding-without-sighting",
+                format!("the finding of the requirement \"{requirement}\" holds no sighting"),
+            )
+            .on_line(Some(1))
+    })
+}
+
+fn broken_without_its_requirement(finding: &FindingRead, specs: &[SpecRead]) -> Option<Problem> {
+    let requirement = finding.requirement.as_deref()?;
+    let line = finding.line_of_the_first(Kind::Broken)?;
+    let is_held = specs
+        .iter()
+        .filter(|spec| spec.name == finding.spec)
+        .any(|spec| spec.spec.holds(requirement));
+    (!is_held).then(|| {
+        finding
+            .problem(
+                "requirement-missing",
+                format!(
+                    "the requirement \"{requirement}\" is broken here, and the main spec {} does not hold it",
+                    finding.spec
+                ),
+            )
+            .on_line(Some(line))
+    })
+}
+
+fn problems_of_the_findings(findings: &[FindingRead], specs: &[SpecRead]) -> Vec<Problem> {
+    findings
+        .iter()
+        .flat_map(|finding| {
+            let mut problems = finding.faults.clone();
+            problems.extend(without_a_sighting(finding));
+            problems.extend(broken_without_its_requirement(finding, specs));
+            problems
+        })
+        .collect()
+}
+
+fn findings_at(root: &Path, commit: &str) -> Vec<FindingRead> {
+    git::files_at(root, commit, FINDINGS)
+        .iter()
+        .filter_map(|path| FindingRead::at(path, &git::file_at(root, commit, path)?))
+        .collect()
+}
+
+impl UnitRead {
+    fn touches(&self, spec: &str, requirement: &str) -> bool {
+        self.deltas
+            .iter()
+            .filter(|read| read.spec == spec)
+            .any(|read| touched_by(&read.delta).contains(&requirement))
+    }
+
+    fn problem_of_a_removal(&self, before: &FindingRead) -> Problem {
+        let name = &self.name;
+        let base = self.base.as_deref().unwrap_or_default();
+        before
+            .problem(
+                "finding-removed",
+                format!(
+                    "the finding held a sighting of the kind `broken` at {base}, where the unit {name} began, and holds none now: put the sighting back, change the requirement in a delta, or, when the base branch settled the finding and this branch took that in, run `spec-units rebase {name} --onto <commit>` with a commit of the base branch"
+                ),
+            )
+            .of_unit(name)
+    }
+}
+
+fn removals_without_a_delta(
+    root: &Path,
+    units: &[UnitRead],
+    findings: &[FindingRead],
+) -> Vec<Problem> {
+    let is_left_out = |before: &FindingRead| {
+        let Some(requirement) = before.requirement.as_deref() else {
+            return false;
+        };
+        let is_broken = |finding: &FindingRead| finding.line_of_the_first(Kind::Broken).is_some();
+        let is_broken_now = findings
+            .iter()
+            .any(|finding| finding.is_of(&before.spec, requirement) && is_broken(finding));
+        let is_touched = units
+            .iter()
+            .any(|unit| unit.touches(&before.spec, requirement));
+        is_broken(before) && !is_broken_now && !is_touched
+    };
+    let mut problems = Vec::new();
+    for unit in units {
+        let before = unit.base.as_deref().map(|base| findings_at(root, base));
+        problems.extend(
+            before
+                .unwrap_or_default()
+                .iter()
+                .filter(|before| is_left_out(before))
+                .map(|before| unit.problem_of_a_removal(before)),
+        );
+    }
+    problems
+}
+
 pub fn check(root: &Path) -> io::Result<Report> {
     let mut problems = Vec::new();
     let specs = read_specs(root, &mut problems)?;
@@ -480,9 +613,13 @@ pub fn check(root: &Path) -> io::Result<Report> {
         units.push(unit);
         problems.extend(found);
     }
+    let findings = read_findings(root)?;
+    problems.extend(problems_of_the_findings(&findings, &specs));
+    problems.extend(removals_without_a_delta(root, &units, &findings));
     Ok(Report {
         specs,
         units,
+        findings,
         problems,
     })
 }
