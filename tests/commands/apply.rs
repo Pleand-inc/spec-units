@@ -233,6 +233,179 @@ fn apply_goes_on_when_a_requirement_it_does_not_touch_changed() {
     assert!(!spec.contains("The tool greets a crowd"));
 }
 
+const TOUCHED: [(&str, &str); 3] = [
+    (
+        "The tool greets in the morning",
+        "the-tool-greets-in-the-morning",
+    ),
+    ("The tool greets a crowd", "the-tool-greets-a-crowd"),
+    ("The tool greets by name", "the-tool-greets-by-name"),
+];
+
+fn finding(requirement: &str, kinds: &[&str]) -> String {
+    let sightings: Vec<String> = kinds
+        .iter()
+        .map(|kind| format!("- {kind} 2026-12-30: x\n"))
+        .collect();
+    format!("# {requirement}\n\n{}", sightings.concat())
+}
+
+#[test]
+fn apply_refuses_a_unit_for_each_requirement_that_it_leaves_broken() {
+    let repo = Repo::with_a_unit("apply-broken");
+    for (requirement, place) in TOUCHED {
+        repo.write(
+            &format!("findings/greeting/{place}.md"),
+            &finding(requirement, &["waiting", "broken"]),
+        );
+    }
+    let before = repo.tree();
+    let (code, printed) = repo.json(&["apply", "--date", "2026-12-11"]);
+    assert_eq!(code, 1);
+    assert_eq!(printed.problems.len(), 3);
+    for (problem, (requirement, place)) in printed.problems.iter().zip(TOUCHED) {
+        assert_eq!(problem.kind, "requirement-broken");
+        assert_eq!(problem.path, format!("findings/greeting/{place}.md"));
+        assert_eq!(problem.line, Some(4));
+        assert_eq!(problem.unit.as_deref(), Some("polite"));
+        assert_eq!(problem.spec.as_deref(), Some("greeting"));
+        assert_eq!(problem.requirement.as_deref(), Some(requirement));
+        for part in [
+            "mend the fault",
+            "take each sighting of the kind `broken` out of the finding",
+            "remove the file when no other sighting is in it",
+        ] {
+            assert!(
+                problem.message.contains(part),
+                "{part}: {}",
+                problem.message
+            );
+        }
+    }
+    assert_eq!(repo.tree(), before);
+}
+
+#[test]
+fn apply_files_a_unit_that_settled_the_finding_of_its_requirement() {
+    let (requirement, place) = TOUCHED[2];
+    let repo = Repo::with_a_unit_after_the_findings(
+        "apply-settled",
+        &[(
+            &format!("greeting/{place}"),
+            &finding(requirement, &["broken"]),
+        )],
+    );
+    assert_eq!(repo.kinds(&["apply"]), ["requirement-broken"]);
+    repo.remove(&format!("findings/greeting/{place}.md"));
+    assert_eq!(repo.run(&["apply", "--date", "2026-12-11"]).code, 0);
+    assert!(repo.holds("units/filed/2026-12-11-polite"));
+}
+
+#[test]
+fn apply_refuses_a_unit_until_the_last_broken_sighting_is_out() {
+    let (requirement, place) = TOUCHED[2];
+    let repo = Repo::with_a_unit("apply-one-of-two");
+    let path = format!("findings/greeting/{place}.md");
+    repo.write(&path, &finding(requirement, &["broken", "broken"]));
+    assert_eq!(repo.kinds(&["apply"]), ["requirement-broken"]);
+    repo.write(&path, &finding(requirement, &["broken"]));
+    let (code, printed) = repo.json(&["apply"]);
+    assert_eq!(code, 1);
+    assert_eq!(printed.problems[0].kind, "requirement-broken");
+}
+
+#[test]
+fn apply_leaves_a_broken_finding_of_a_requirement_that_no_delta_names() {
+    let repo = Repo::with_a_unit("apply-broken-other");
+    repo.write(
+        "specs/greeting/spec.md",
+        &format!(
+            "{GREETING}\n### Requirement: The tool rests\n\nIt rests.\n\n#### Scenario: It is late\n\n- **THEN** it rests\n"
+        ),
+    );
+    repo.write(
+        "specs/manners/spec.md",
+        &GREETING.replace("# greeting", "# manners"),
+    );
+    let findings = [
+        (
+            "findings/greeting/the-tool-rests.md",
+            finding("The tool rests", &["broken"]),
+        ),
+        (
+            "findings/manners/the-tool-greets-by-name.md",
+            finding("The tool greets by name", &["broken"]),
+        ),
+    ];
+    for (path, text) in &findings {
+        repo.write(path, text);
+    }
+    let ran = repo.run(&["apply", "--date", "2026-12-11"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    for (path, text) in &findings {
+        assert_eq!(&repo.read(path), text);
+    }
+}
+
+#[test]
+fn apply_leaves_the_waiting_findings_of_the_requirements_of_the_unit_as_they_were() {
+    let repo = Repo::with_a_unit("apply-waiting");
+    let added = ("The tool greets at night", "the-tool-greets-at-night");
+    for (requirement, place) in TOUCHED.into_iter().chain([added]) {
+        repo.write(
+            &format!("findings/greeting/{place}.md"),
+            &finding(requirement, &["waiting"]),
+        );
+    }
+    let findings = |repo: &Repo| {
+        let mut tree = repo.tree();
+        tree.retain(|path, _| path.starts_with("findings/"));
+        tree
+    };
+    let before = findings(&repo);
+    let ran = repo.run(&["apply", "--date", "2026-12-11"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert_eq!(findings(&repo), before);
+}
+
+#[test]
+fn apply_prints_what_check_prints_of_a_finding_that_no_delta_names() {
+    let repo = Repo::with_a_unit("apply-finding-unread");
+    repo.write(
+        "findings/other/a.md",
+        "# A\n\n- waiting 2026-12-30: x\n<<<<<<< HEAD\n",
+    );
+    let before = repo.tree();
+    let checked = repo.run(&["check"]);
+    let applied = repo.run(&["apply"]);
+    assert_eq!((checked.code, applied.code), (1, 1));
+    assert!(
+        checked.err.starts_with("findings/other/a.md:4: "),
+        "{}",
+        checked.err
+    );
+    assert_eq!(applied.err, checked.err);
+    assert_eq!(repo.tree(), before);
+}
+
+#[test]
+fn apply_names_a_requirement_that_changed_and_is_broken_for_both() {
+    let (requirement, place) = TOUCHED[2];
+    let repo = Repo::with_a_unit("apply-broken-changed");
+    repo.write(
+        "specs/greeting/spec.md",
+        &GREETING.replace("the name of the person.", "something else since."),
+    );
+    repo.write(
+        &format!("findings/greeting/{place}.md"),
+        &finding(requirement, &["broken"]),
+    );
+    assert_eq!(
+        repo.kinds(&["apply"]),
+        ["requirement-changed", "requirement-broken"]
+    );
+}
+
 #[test]
 fn apply_refuses_a_unit_whose_beginning_it_cannot_find() {
     let repo = Repo::with_a_unit("apply-base");

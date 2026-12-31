@@ -3,7 +3,7 @@ use std::process::{Command, Stdio};
 
 use crate::check::base_of;
 
-fn output_of(root: &Path, arguments: &[&str]) -> Option<String> {
+fn bytes_of(root: &Path, arguments: &[&str]) -> Option<Vec<u8>> {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -12,10 +12,11 @@ fn output_of(root: &Path, arguments: &[&str]) -> Option<String> {
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    String::from_utf8(output.stdout).ok()
+    output.status.success().then_some(output.stdout)
+}
+
+fn output_of(root: &Path, arguments: &[&str]) -> Option<String> {
+    String::from_utf8(bytes_of(root, arguments)?).ok()
 }
 
 #[must_use]
@@ -65,6 +66,21 @@ pub fn is_reachable_from_head(root: &Path, commit: &str) -> bool {
 pub fn holds_folder(root: &Path, commit: &str, path: &str) -> bool {
     output_of(root, &["cat-file", "-t", &format!("{commit}:./{path}")])
         .is_some_and(|kind| kind.trim() == "tree")
+}
+
+#[must_use]
+pub fn files_at(root: &Path, commit: &str, folder: &str) -> Vec<String> {
+    let folder = format!("{folder}/");
+    let listed = bytes_of(
+        root,
+        &["ls-tree", "-r", "-z", "--name-only", commit, "--", &folder],
+    )
+    .unwrap_or_default();
+    listed
+        .split(|byte| *byte == 0)
+        .filter(|path| !path.is_empty())
+        .map(|path| String::from_utf8_lossy(path).into_owned())
+        .collect()
 }
 
 #[must_use]

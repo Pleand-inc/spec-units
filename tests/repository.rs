@@ -4,6 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use spec_units::finding::{FindingRead, Kind};
+
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const SHOUTED: [&str; 5] = ["critical", "important", "never", "shall", "must"];
 const PROVEN: [&str; 4] = [
@@ -155,6 +157,102 @@ fn the_readme_lists_the_command_that_gives_a_new_base_and_says_when_it_is_run() 
     ] {
         assert!(paragraph.contains(part), "{part}: {paragraph}");
     }
+}
+
+fn assert_holds_each(text: &str, parts: &[&str]) {
+    for part in parts {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+}
+
+#[test]
+fn the_skill_says_where_a_thing_met_during_a_unit_is_written() {
+    let paragraph = paragraph_that_holds(
+        &skill(),
+        "`spec-units find <spec> <requirement> --kind <kind> --seen <text>`",
+    );
+    assert_holds_each(
+        &paragraph,
+        &[
+            "not into a list outside the repository",
+            "`broken` for a requirement that the code does not keep",
+            "`waiting` for what cannot be settled now, because the check needs the merge, because the spec does not hold the requirement yet, or because a person owes an answer",
+            "by the name that the spec gives it",
+            "a thing that was seen before is written at the same requirement",
+            "read the findings of that spec in `findings/<spec>/` first, and take the name that one of them gives it",
+            "while no unit is open is written in a branch of its own",
+            "In a conflict in a finding, keep both sides.",
+        ],
+    );
+}
+
+#[test]
+fn the_skill_says_how_a_finding_of_each_kind_is_settled() {
+    let text = skill();
+    assert_holds_each(
+        &paragraph_that_holds(&text, "mends the fault"),
+        &[
+            "A unit that modifies, removes or renames a requirement with a sighting of the kind `broken` mends the fault and takes those sightings out before `spec-units apply`.",
+            "modifies its requirement in a delta, with a scenario that shows the fault",
+            "that turns out to be wrong is taken out in the same way, by a unit whose delta names the requirement",
+            "Remove a file with no sighting left.",
+        ],
+    );
+    assert_holds_each(
+        &paragraph_that_holds(&text, "A sighting of the kind `waiting`"),
+        &[
+            "is taken out in any branch, by the unit that adds its requirement or in a commit whose message says what was seen",
+            "A unit that renames or removes a requirement gives its waiting finding the new name, in the title and in the name of the file, or takes it out.",
+        ],
+    );
+}
+
+#[test]
+fn the_places_of_the_readme_hold_the_place_of_a_finding() {
+    let section = section_of_the_readme("## Places");
+    let row = section
+        .lines()
+        .find_map(|line| line.strip_prefix("| `findings/<spec>/<requirement>.md` | "))
+        .unwrap();
+    assert!(row.starts_with("a finding: "), "{row}");
+}
+
+#[test]
+fn the_readme_lists_the_command_find_and_says_what_becomes_of_a_finding() {
+    let section = section_of_the_readme("## Commands");
+    assert!(section
+        .lines()
+        .any(|line| line
+            == "spec-units find <spec> <requirement> --kind <broken|waiting> --seen <text>"));
+    assert_holds_each(
+        &section,
+        &[
+            "The kind `broken` is for a requirement that the code does not keep.",
+            "The kind `waiting` is for what cannot be settled now",
+            "a second sighting goes into the same file",
+            "The command needs no open unit.",
+            "`apply` refuses a unit that modifies, removes or renames a requirement with a sighting of the kind `broken`",
+            "`check` fails a sighting of the kind `broken` that was removed since the commit in `base` while no delta names its requirement",
+            "Its last line counts the requirements that are broken and those that wait. A count is no problem",
+            "is written as a finding and not into a list outside the repository",
+        ],
+    );
+}
+
+#[test]
+fn the_readme_shows_a_finding_that_the_tool_reads() {
+    let section = section_of_the_readme("## A finding");
+    let (_, rest) = section.split_once("```markdown\n").unwrap();
+    let (block, _) = rest.split_once("```").unwrap();
+    let read = FindingRead::of_text("greeting", "the-tool-greets-by-name", block);
+    assert_eq!(read.faults, []);
+    assert_eq!(read.requirement.as_deref(), Some("The tool greets by name"));
+    let kinds: Vec<Kind> = read
+        .sightings
+        .iter()
+        .map(|sighting| sighting.kind)
+        .collect();
+    assert_eq!(kinds, [Kind::Broken, Kind::Waiting]);
 }
 
 fn files_in(folder: &Path, found: &mut Vec<std::path::PathBuf>) {
@@ -1060,7 +1158,7 @@ fn the_binary_of_the_commands_names_the_modules_of_its_tests_and_of_the_helpers(
         .collect();
     assert_eq!(
         modules,
-        ["apply;", "check;", "common;", "json;", "life;", "rebase;", "start;"]
+        ["apply;", "check;", "common;", "find;", "json;", "life;", "rebase;", "start;"]
     );
 }
 

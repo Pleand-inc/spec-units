@@ -3,8 +3,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::check::{check, DeltaRead, Problem, BASE, FILED, OPEN, SPECS, SPEC_FILE};
+use crate::finding::{FindingRead, Kind};
 use crate::git;
-use crate::plan::applied;
+use crate::plan::{applied, touched_by};
 use crate::text::{printed, spec_of, Delta, Spec};
 
 pub trait Disk {
@@ -72,13 +73,13 @@ pub struct Applied {
     pub specs: Vec<SpecChange>,
 }
 
-enum Undo {
+pub(crate) enum Undo {
     Restore(PathBuf, Option<String>),
     MoveBack(PathBuf, PathBuf),
     RemoveFolder(PathBuf),
 }
 
-fn folders_to_make(root: &Path, file: &Path) -> Vec<PathBuf> {
+pub(crate) fn folders_to_make(root: &Path, file: &Path) -> Vec<PathBuf> {
     let mut missing = Vec::new();
     let mut folder = file.parent();
     while let Some(current) = folder {
@@ -91,7 +92,7 @@ fn folders_to_make(root: &Path, file: &Path) -> Vec<PathBuf> {
     missing
 }
 
-fn undo(done: Vec<Undo>) -> Vec<String> {
+pub(crate) fn undo(done: Vec<Undo>) -> Vec<String> {
     let mut failures = Vec::new();
     for step in done.into_iter().rev() {
         let (path, result) = match step {
@@ -175,28 +176,6 @@ pub fn chosen<Unit>(
         })
 }
 
-fn touched_by(delta: &Delta) -> Vec<&str> {
-    let is_given_by_a_rename = |name: &str| delta.renamed.iter().any(|rename| rename.to == name);
-    delta
-        .renamed
-        .iter()
-        .map(|rename| rename.from.as_str())
-        .chain(
-            delta
-                .removed
-                .iter()
-                .map(|requirement| requirement.name.as_str()),
-        )
-        .chain(
-            delta
-                .modified
-                .iter()
-                .map(|requirement| requirement.name.as_str())
-                .filter(|name| !is_given_by_a_rename(name)),
-        )
-        .collect()
-}
-
 fn body_in(spec: Option<&Spec>, name: &str) -> Option<String> {
     spec?
         .requirements
@@ -210,6 +189,23 @@ fn changed_since(before: Option<&Spec>, main: Option<&Spec>, delta: &Delta) -> V
         .into_iter()
         .filter(|name| body_in(before, name) != body_in(main, name))
         .map(str::to_string)
+        .collect()
+}
+
+fn left_broken_by(read: &DeltaRead, findings: &[FindingRead]) -> Vec<Problem> {
+    touched_by(&read.delta)
+        .into_iter()
+        .filter_map(|name| {
+            let finding = findings
+                .iter()
+                .find(|finding| finding.is_of(&read.spec, name))?;
+            let line = finding.line_of_the_first(Kind::Broken)?;
+            let message = format!(
+                "the requirement \"{name}\" of the spec {} is broken: mend the fault, and take each sighting of the kind `broken` out of the finding, or remove the file when no other sighting is in it",
+                read.spec
+            );
+            Some(finding.problem("requirement-broken", message).on_line(Some(line)))
+        })
         .collect()
 }
 
@@ -283,6 +279,11 @@ pub fn change_of(root: &Path, name: Option<&str>, date: &str) -> Result<Change, 
                 .of_requirement(Some(&requirement)),
             );
         }
+        problems.extend(
+            left_broken_by(read, &report.findings)
+                .into_iter()
+                .map(|problem| problem.of_unit(&unit.name)),
+        );
         if let (Some(result), _) = applied(&read.spec, main, &read.delta) {
             writes.push((path.clone(), printed(&result)));
             specs.push(change_of_a_spec(read, path, main.is_none()));
