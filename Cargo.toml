@@ -3,7 +3,7 @@ members = [".", "apply-core"]
 
 [package]
 name = "spec-units"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Starts, checks and applies units of specs"
 license = "MIT OR Apache-2.0"
